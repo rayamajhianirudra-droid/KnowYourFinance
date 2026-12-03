@@ -8,10 +8,11 @@ import MonthlyReportExport from "./MonthlyReportExport";
 import FinancialPlanning from "./FinancialPlanning";
 import DebtPayoffPlanner from "./DebtPayoffPlanner";
 import MonthStory from "./MonthStory";
+import SpendingCalendar from "./SpendingCalendar";
 import { displayName } from "../utils/merchant";
 import FirstRunChecklist from "./FirstRunChecklist";
 import { detectRecurring } from "../utils/recurring";
-import { categoryLabel, formatCurrency, formatDayCellCurrency, formatPercent } from "../utils/format";
+import { categoryLabel, formatCurrency, formatPercent } from "../utils/format";
 // The two chart components pull in the whole recharts library, which is
 // most of the app's download size. Loading them on demand lets the page
 // shell and the numbers appear first and the charts fill in a moment later.
@@ -385,6 +386,7 @@ function Dashboard({ fullName, refreshKey, onUploadClick, onAddClick, onScanClic
               transactions={allTransactions}
               year={resolved.year}
               month={resolved.month}
+              today={today}
             />
           )}
           <RecurringBills bills={recurringBills} today={today} decisions={subscriptions}
@@ -601,79 +603,3 @@ function RateCard({ rate, previousRate }) {
 }
 
 export default Dashboard;
-
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-function SpendingCalendar({ transactions, year, month }) {
-  const [selectedDay, setSelectedDay] = useState(null);
-  const expensesByDay = useMemo(() => {
-    const prefix = `${year}-${String(month).padStart(2, "0")}-`;
-    const days = new Map();
-    for (const row of transactions) {
-      if (row.type !== "EXPENSE" || row.category === "TRANSFER" || !row.date?.startsWith(prefix) || !(Number(row.amount) > 0)) {
-        continue;
-      }
-      const day = Number(row.date.slice(8, 10));
-      const entry = days.get(day) ?? { cents: 0, rows: [] };
-      // Add whole cents, so many small amounts cannot drift the way decimals do.
-      entry.cents += Math.round(Number(row.amount) * 100);
-      entry.rows.push(row);
-      days.set(day, entry);
-    }
-    return days;
-  }, [transactions, year, month]);
-
-  const firstWeekday = (new Date(year, month - 1, 1).getDay() + 6) % 7;
-  const dayCount = new Date(year, month, 0).getDate();
-  const selected = expensesByDay.get(selectedDay);
-  const monthLabel = MONTH_NAMES[month - 1];
-
-  return (
-    <section className="panel spending-calendar" aria-labelledby="spending-calendar-title">
-      <h2 className="panel-title" id="spending-calendar-title">Spending calendar</h2>
-      <p className="muted">Select a day to see its recorded expenses.</p>
-      <div className="spending-calendar__grid">
-        {WEEKDAYS.map((day) => <span key={day} className="muted">{day}</span>)}
-        {Array.from({ length: firstWeekday }, (_, index) => <span key={`empty-${index}`} />)}
-        {Array.from({ length: dayCount }, (_, index) => {
-          const day = index + 1;
-          const entry = expensesByDay.get(day);
-          const label = entry ? formatCurrency(entry.cents / 100) : "no expenses recorded";
-          return (
-            <button
-              key={day}
-              type="button"
-              className={`btn spending-calendar__day ${selectedDay === day ? "btn--primary" : "btn--secondary"}`}
-              aria-label={`${monthLabel} ${day}, ${label}`}
-              aria-pressed={selectedDay === day}
-              onClick={() => setSelectedDay(day)}
-            >
-              <span>{day}</span>
-              {entry ? (
-                <>
-                  {/* The stylesheet shows one of these, depending on how wide the calendar is. */}
-                  <span className="spending-calendar__amount spending-calendar__amount--full">{label}</span>
-                  <span className="spending-calendar__amount spending-calendar__amount--short">
-                    {formatDayCellCurrency(entry.cents / 100)}
-                  </span>
-                </>
-              ) : <span className="spending-calendar__amount">—</span>}
-            </button>
-          );
-        })}
-      </div>
-      {selectedDay !== null && (
-        <div className="spending-calendar__detail" aria-live="polite">
-          <h3 className="panel-title">{monthLabel} {selectedDay}{selected && ` · ${formatCurrency(selected.cents / 100)}`}</h3>
-          {selected ? (
-            <ul>
-              {selected.rows.map((row, index) => (
-                <li key={row.id ?? index}>{row.description} · {formatCurrency(row.amount)}</li>
-              ))}
-            </ul>
-          ) : <p>No expenses recorded for this day.</p>}
-        </div>
-      )}
-    </section>
-  );
-}
