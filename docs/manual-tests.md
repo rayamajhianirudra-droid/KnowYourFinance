@@ -26,4 +26,6 @@ Run these with the app started by `docker compose up --build`, at http://localho
 | M-19 | New account asks to verify its email | Create a new account. With Docker running, open http://localhost:8025 (Mailpit). | A reminder to confirm the email appears at the top of the app, but the app still works. A verification email appears in Mailpit. | |
 | M-20 | Verify the email from the link | Open the verification link from M-19. | A "Your email is verified" screen appears; after continuing, the reminder is gone. Reusing the same link says it is no longer valid. | |
 
+| M-25 | Filter transactions by amount | On Transactions, set a Min amount and/or Max amount, and combine with date/category/search. Export CSV. | Only transactions in that range show, and the CSV holds exactly those rows. A minimum above the maximum is flagged and blocks export until fixed. | |
+
 Tester: AJ Rayamajhi  Date: 2026-11-15

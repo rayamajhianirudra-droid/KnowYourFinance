@@ -36,6 +36,8 @@ function TransactionList({ refreshKey, onUploadClick, onAddClick }) {
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [minAmount, setMinAmount] = useState("");
+  const [maxAmount, setMaxAmount] = useState("");
   const [sortBy, setSortBy] = useState("date");
   const [sortDir, setSortDir] = useState("desc");
 
@@ -284,6 +286,7 @@ function TransactionList({ refreshKey, onUploadClick, onAddClick }) {
   }
 
   const invalidDateRange = Boolean(startDate && endDate && startDate > endDate);
+  const invalidAmountRange = Boolean(minAmount !== "" && maxAmount !== "" && Number(minAmount) > Number(maxAmount));
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -293,6 +296,10 @@ function TransactionList({ refreshKey, onUploadClick, onAddClick }) {
       if (typeFilter !== "ALL" && t.type !== typeFilter) return false;
       if (startDate && t.date < startDate) return false;
       if (endDate && t.date > endDate) return false;
+      // Amount filters work on the transaction's size; amounts are stored as a
+      // positive magnitude, so the same bounds cover income and expenses.
+      if (minAmount !== "" && Number(t.amount) < Number(minAmount)) return false;
+      if (maxAmount !== "" && Number(t.amount) > Number(maxAmount)) return false;
       return true;
     });
 
@@ -307,7 +314,7 @@ function TransactionList({ refreshKey, onUploadClick, onAddClick }) {
     });
 
     return rows;
-  }, [transactions, search, categoryFilter, typeFilter, startDate, endDate, sortBy, sortDir]);
+  }, [transactions, search, categoryFilter, typeFilter, startDate, endDate, minAmount, maxAmount, sortBy, sortDir]);
 
   function clearFilters() {
     setSearch("");
@@ -315,16 +322,18 @@ function TransactionList({ refreshKey, onUploadClick, onAddClick }) {
     setTypeFilter("ALL");
     setStartDate("");
     setEndDate("");
+    setMinAmount("");
+    setMaxAmount("");
   }
 
   function exportTransactions() {
-    if (loading || invalidDateRange || filtered.length === 0) return;
+    if (loading || invalidDateRange || invalidAmountRange || filtered.length === 0) return;
     downloadTransactionsCsv(filtered);
   }
 
 
   const hasActiveFilters =
-    search || categoryFilter !== "ALL" || typeFilter !== "ALL" || startDate || endDate;
+    search || categoryFilter !== "ALL" || typeFilter !== "ALL" || startDate || endDate || minAmount || maxAmount;
 
   // A plain function, not a component: a component declared here is a new type on every render,
   // so React rebuilt the button each time and keyboard focus fell off it after sorting.
@@ -401,11 +410,27 @@ function TransactionList({ refreshKey, onUploadClick, onAddClick }) {
           <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} aria-invalid={invalidDateRange} aria-describedby={invalidDateRange ? "transaction-date-error" : undefined} />
         </label>
 
+        <label className="filter-field">
+          <span className="filter-field__label">Min amount</span>
+          <input type="number" min="0" step="0.01" inputMode="decimal" value={minAmount}
+            onChange={(e) => setMinAmount(e.target.value)} aria-invalid={invalidAmountRange}
+            aria-describedby={invalidAmountRange ? "transaction-amount-error" : undefined} />
+        </label>
+        <label className="filter-field">
+          <span className="filter-field__label">Max amount</span>
+          <input type="number" min="0" step="0.01" inputMode="decimal" value={maxAmount}
+            onChange={(e) => setMaxAmount(e.target.value)} aria-invalid={invalidAmountRange}
+            aria-describedby={invalidAmountRange ? "transaction-amount-error" : undefined} />
+        </label>
+        {invalidAmountRange && (
+          <span id="transaction-amount-error" className="field__error" role="alert">The minimum amount is above the maximum.</span>
+        )}
+
         <button
           type="button"
           className="btn btn--secondary"
           onClick={exportTransactions}
-          disabled={loading || invalidDateRange || filtered.length === 0}
+          disabled={loading || invalidDateRange || invalidAmountRange || filtered.length === 0}
         >
           Export CSV
         </button>

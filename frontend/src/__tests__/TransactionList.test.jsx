@@ -58,3 +58,26 @@ it('disables export when filters match no transactions', async () => {
   expect(screen.getByText('No transactions match these filters.')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Export CSV' }).disabled).toBe(true);
 });
+it('filters by minimum amount, and the export follows the filter', async () => {
+  await load();
+  fireEvent.change(screen.getByLabelText('Min amount'), { target: { value: '5' } });
+  expect(screen.queryByText('Coffee, "large"')).toBeNull();   // 4.50 is below the minimum
+  const csv = await download();
+  expect(csv).toContain('"INCOME",10');
+  expect(csv).not.toContain('Coffee');
+});
+it('filters by maximum amount', async () => {
+  await load();
+  fireEvent.change(screen.getByLabelText('Max amount'), { target: { value: '5' } });
+  expect(screen.getByText('Coffee, "large"')).toBeTruthy();   // 4.50 is within the maximum
+  const csv = await download();
+  expect(csv).toContain('Coffee');
+  expect(csv).not.toContain('SUM');   // the 10 income is above the maximum
+});
+it('flags a minimum above the maximum and disables export', async () => {
+  await load();
+  fireEvent.change(screen.getByLabelText('Min amount'), { target: { value: '10' } });
+  fireEvent.change(screen.getByLabelText('Max amount'), { target: { value: '5' } });
+  expect(screen.getByRole('alert').textContent).toContain('minimum amount is above the maximum');
+  expect(screen.getByRole('button', { name: 'Export CSV' }).disabled).toBe(true);
+});
