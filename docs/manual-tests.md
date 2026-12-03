@@ -25,5 +25,6 @@ Run these with the app started by `docker compose up --build`, at http://localho
 | M-18 | One unsupported file | Include a PDF among your files. | The PDF is listed as failed with a clear message. The other files still import after you confirm. | Pass |
 | M-19 | New account asks to verify its email | Create a new account. With Docker running, open http://localhost:8025 (Mailpit). | A reminder to confirm the email appears at the top of the app, but the app still works. A verification email appears in Mailpit. | |
 | M-20 | Verify the email from the link | Open the verification link from M-19. | A "Your email is verified" screen appears; after continuing, the reminder is gone. Reusing the same link says it is no longer valid. | |
+| M-24 | Back up and restore transactions | Open Backup, choose Download backup (a JSON file is saved). Then choose Restore from a backup and pick that same file. | The preview says every transaction is already here (none new). Add a transaction to the file (or delete some first) and restore again: the preview shows the new count, and after confirming they appear in the list. Duplicates are never added twice. | |
 
 Tester: AJ Rayamajhi  Date: 2026-11-15
