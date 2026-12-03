@@ -2143,53 +2143,256 @@
   font-weight: 600;
 }
 
-/* Spending calendar on the dashboard */
+/* Spending calendar on the dashboard: green at or under the daily
+   average, yellow above it, red for an extreme day. */
 .spending-calendar {
   container-type: inline-size;
+  --cal-none: #e3f3ec;
+  --cal-none-text: #0f6b48;
+  --cal-low: #bfe5cf;
+  --cal-low-text: #0b3d29;
+  --cal-high: #f6d86b;
+  --cal-high-text: #3d2f00;
+  --cal-extreme: #c0392b;
+  --cal-extreme-text: #ffffff;
+}
+
+:root[data-theme="dark"] .spending-calendar {
+  --cal-none: #173a2d;
+  --cal-none-text: #8fdcb7;
+  --cal-low: #1f5a40;
+  --cal-low-text: #e3f3ec;
+  --cal-high: #8a6d12;
+  --cal-high-text: #fff6d6;
+  --cal-extreme: #b13a2e;
+  --cal-extreme-text: #ffffff;
+}
+
+.spending-calendar__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: var(--space-4);
+}
+
+.spending-calendar__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.spending-calendar__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.spending-calendar__head .panel-title {
+  margin: 0;
+}
+
+.spending-calendar__month {
+  font-weight: 600;
+}
+
+.spending-calendar .muted {
+  margin: 0;
 }
 
 .spending-calendar__grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  gap: 6px;
+}
+
+.spending-calendar__weekday {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
 }
 
 .spending-calendar__day {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
   gap: 2px;
   min-width: 0;
-  min-height: 44px;
-  padding: 4px;
+  min-height: 64px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: var(--color-surface-soft);
+  color: var(--color-text);
+}
+
+.spending-calendar__day:focus-visible {
+  outline: 2px solid var(--color-interactive);
+  outline-offset: 2px;
+}
+
+.spending-calendar__day[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px var(--color-interactive);
+}
+
+.spending-calendar__day--none { background: var(--cal-none); color: var(--cal-none-text); }
+.spending-calendar__day--low { background: var(--cal-low); color: var(--cal-low-text); }
+.spending-calendar__day--high { background: var(--cal-high); color: var(--cal-high-text); }
+.spending-calendar__day--extreme { background: var(--cal-extreme); color: var(--cal-extreme-text); }
+.spending-calendar__day--future { background: transparent; border: 1px dashed var(--color-border); color: var(--color-text-muted); }
+
+.spending-calendar__date {
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .spending-calendar__amount {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .spending-calendar__amount--short {
   display: none;
 }
 
-.spending-calendar__detail {
-  margin-top: var(--space-4);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+.spending-calendar__nospend {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.7rem;
+  font-weight: 600;
 }
 
-/* Narrow cells cannot hold "$1,234.86", so show "$1.2K" instead. */
+.spending-calendar__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.spending-calendar__legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.spending-calendar__swatch {
+  width: 18px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.spending-calendar__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.spending-calendar__card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.spending-calendar__card-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.spending-calendar__big {
+  font-size: 1.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.spending-calendar__compare {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.spending-calendar__compare--bad { color: var(--color-negative); }
+.spending-calendar__compare--good,
+.spending-calendar__good { color: var(--color-positive); }
+
+.spending-calendar__rows {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.spending-calendar__rows li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.spending-calendar__rows li span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spending-calendar__stats {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.spending-calendar__stats div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.spending-calendar__stats dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Narrow: the side panel goes under the calendar, and cells too small for
+   "$1,235" show "$1.2K" and drop the "No spend" words (the check stays). */
+@container (max-width: 760px) {
+  .spending-calendar__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @container (max-width: 560px) {
   .spending-calendar__day {
-    padding: 4px 0;
+    min-height: 48px;
+    padding: 4px;
   }
 
   .spending-calendar__amount {
     font-size: 0.7rem;
   }
 
-  .spending-calendar__amount--full {
+  .spending-calendar__amount--full,
+  .spending-calendar__nospend-text {
     display: none;
   }
 
