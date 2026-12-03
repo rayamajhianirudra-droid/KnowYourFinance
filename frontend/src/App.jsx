@@ -14,7 +14,8 @@ import YourData from "./components/YourData";
 import { useIdleSignOut } from "./utils/useIdleSignOut";
 import ReceiptScanner from "./components/ReceiptScanner";
 import { getProfile } from "./api";
-import { DashboardIcon, UploadIcon, PlusIcon, ListIcon, LockIcon, SavingsIcon } from "./components/Icons";
+import HealthScore from "./components/HealthScore";
+import { DashboardIcon, UploadIcon, PlusIcon, ListIcon, LockIcon, SavingsIcon, RateIcon } from "./components/Icons";
 
 const TABS = [
   { id: "dashboard", label: "Dashboard", icon: DashboardIcon },
@@ -22,6 +23,7 @@ const TABS = [
   { id: "manual", label: "Add Transaction", icon: PlusIcon },
   { id: "transactions", label: "Transactions", icon: ListIcon },
   { id: "budgets", label: "Budgets", icon: SavingsIcon },
+  { id: "health", label: "Financial Health", icon: RateIcon },
 ];
 
 /**
@@ -189,6 +191,7 @@ function FinanceApp({ account, signOut, pending, error }) {
             />
           )}
           {activeTab === "budgets" && <Budgets refreshKey={refreshKey} />}
+          {activeTab === "health" && <HealthScore refreshKey={refreshKey} />}
           {activeTab === "upload" && <UploadStatement onImported={handleImported} />}
           {activeTab === "manual" && <ManualEntry fullName={fullName} onAdded={handleManualAdd} onScanClick={() => setScanOpen(true)} />}
           {activeTab === "transactions" && (

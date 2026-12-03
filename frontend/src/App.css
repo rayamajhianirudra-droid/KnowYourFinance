@@ -2394,20 +2394,50 @@
   color: var(--color-text);
 }
 
-/* A reminder shown while the signed-in account's email is unverified. */
-.verify-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
+/* Financial health score. */
+.health__score {
+  margin: var(--space-2) 0 var(--space-1);
 }
-.verify-banner__text {
-  flex: 1 1 auto;
+.health__number {
+  font-size: 3rem;
+  font-weight: 700;
+}
+.health__outof {
+  color: var(--color-muted, inherit);
+}
+.health__band {
+  font-weight: 600;
+}
+.health__factors {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.health__factor-head {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.health__bar {
+  height: 8px;
+  border-radius: var(--radius-md);
+  background: var(--color-border);
+  overflow: hidden;
+  margin: var(--space-1) 0;
+}
+.health__bar-fill {
+  height: 100%;
+  background: var(--color-accent, var(--color-text));
+}
+.health__detail {
+  margin: 0;
+}
+.health__suggestion {
+  margin: var(--space-1) 0 0;
+  font-style: italic;
 }
 
 .merchant-rules summary {
