@@ -27,21 +27,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("sign-up shows the recovery code once", () => {
-  it("holds the person on the code until they confirm it is saved", async () => {
+describe("sign-up logs straight into the dashboard", () => {
+  it("opens the account immediately after creating an account without showing Back to sign in", async () => {
     stubServer();
     render(<AccountGate>{({ account }) => <p>Inside as {account.email}</p>}</AccountGate>);
     fireEvent.click(await screen.findByRole("button", { name: "Create an account" }));
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "a@b.test" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "a long enough password" } });
+    expect(screen.queryByRole("button", { name: "Back to sign in" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Sujal" } });
+    fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Rao" } });
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "sujalrao" } });
+    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "a@b.test" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "StrongPass1!" } });
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
-    expect(await screen.findByText(CODE)).toBeTruthy();
-    expect(screen.queryByText(/Inside as/)).toBeNull();
-    const next = screen.getByRole("button", { name: "Continue to my account" });
-    expect(next.disabled).toBe(true);
-    fireEvent.click(screen.getByLabelText("I have saved my recovery code"));
-    fireEvent.click(next);
     expect(await screen.findByText("Inside as a@b.test")).toBeTruthy();
   });
 });
@@ -57,12 +55,12 @@ describe("forgot password", () => {
     await openForm();
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "a@b.test" } });
     fireEvent.change(screen.getByLabelText("Recovery code"), { target: { value: CODE } });
-    fireEvent.change(screen.getByLabelText("New password"), { target: { value: "a brand new password" } });
+    fireEvent.change(screen.getByLabelText("New password"), { target: { value: "NewPass123!" } });
     fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
 
     expect(await screen.findByText("WXYZ-2345-6789-ABCD-EFGH")).toBeTruthy();
     expect(calls.find(([u]) => u.endsWith("/reset-password"))[1]).toEqual({
-      email: "a@b.test", recoveryCode: CODE, newPassword: "a brand new password",
+      email: "a@b.test", recoveryCode: CODE, newPassword: "NewPass123!",
     });
     fireEvent.click(screen.getByLabelText("I have saved my recovery code"));
     fireEvent.click(screen.getByRole("button", { name: "Go to sign in" }));
@@ -74,7 +72,7 @@ describe("forgot password", () => {
     await openForm();
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "a@b.test" } });
     fireEvent.change(screen.getByLabelText("Recovery code"), { target: { value: "wrong" } });
-    fireEvent.change(screen.getByLabelText("New password"), { target: { value: "a brand new password" } });
+    fireEvent.change(screen.getByLabelText("New password"), { target: { value: "NewPass123!" } });
     fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("The email or recovery code is not correct."));
   });

@@ -37,7 +37,7 @@ function App() {
   return <AccountGate>{(session) => <FinanceApp {...session} />}</AccountGate>;
 }
 
-function FinanceApp({ account, signOut, pending, error }) {
+function FinanceApp({ account, signOut, pending, error, onEmailUpdated }) {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [refreshKey, setRefreshKey] = useState(0);
   const [fullName, setFullName] = useState(null);
@@ -159,13 +159,19 @@ function FinanceApp({ account, signOut, pending, error }) {
           </p>
 
           <ThemeToggle />
-          <ProfileBadge fullName={fullName} onSaved={setFullName} onDeleteData={() => setResetOpen(true)} />
+          <ProfileBadge
+            fullName={fullName}
+            email={account?.email}
+            username={account?.username}
+            onSaved={setFullName}
+            onEmailUpdated={onEmailUpdated}
+            onOpenYourData={() => setDataOpen(true)}
+            onDeleteData={() => setResetOpen(true)}
+            onSignOut={signOut}
+            signOutPending={pending}
+          />
         </div>
-        <div className="content-container account-actions">
-          {error && <p role="alert">{error}</p>}
-          <button type="button" className="btn btn--secondary" onClick={() => setDataOpen(true)}>Your data</button>
-          <button type="button" className="btn btn--secondary" onClick={signOut} disabled={pending}>Sign out</button>
-        </div>
+        {error && <div className="content-container"><p role="alert">{error}</p></div>}
       </header>
 
       <main id="main" ref={mainRef} tabIndex={-1} className="site-main">

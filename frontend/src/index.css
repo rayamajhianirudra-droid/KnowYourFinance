@@ -6,27 +6,27 @@
    ============================================================ */
 
 :root {
-  /* Brand */
-  --color-brand: #173f35; /* Deep Forest Green */
-  --color-accent-text: #173f35; /* brand-colored text on a light surface */
-  --color-interactive: #236b55; /* Evergreen */
-  --color-interactive-hover: #1c5745;
+  /* Brand - Sleek Digital Obsidian & Electric Mint */
+  --color-brand: #09090b; /* Pure Obsidian */
+  --color-accent-text: #047857; /* Crisp Mint-Emerald text on light */
+  --color-interactive: #059669; /* Electric Mint */
+  --color-interactive-hover: #047857;
 
   /* Financial meaning */
-  --color-positive: #16865c; /* Emerald */
-  --color-negative: #b5473c; /* Muted Brick Red */
-  --color-info: #397b78; /* Muted Teal */
-  --color-gold: #c9a227; /* Warm gold, already used for Dining in the charts */
+  --color-positive: #00b377; /* Neon Mint */
+  --color-negative: #ef4444; /* Crisp Coral Red */
+  --color-info: #14b8a6; /* Cyber Teal */
+  --color-gold: #f59e0b; /* Warm Amber */
 
   /* Surfaces */
-  --color-bg: #f8f7f3; /* Warm Ivory */
+  --color-bg: #f4f5f7; /* Crisp Alabaster */
   --color-surface: #ffffff;
-  --color-surface-soft: #eef3ef; /* Soft Sage */
+  --color-surface-soft: #ecfdf5; /* Mint Mist */
 
   /* Text */
-  --color-text: #18201d; /* Charcoal */
-  --color-text-muted: #64706b; /* Slate */
-  --color-text-on-brand: #f8f7f3;
+  --color-text: #09090b; /* Obsidian */
+  --color-text-muted: #52525b; /* Zinc 600 */
+  --color-text-on-brand: #fafafa;
 
   /* Soft tints behind badges, icons and alerts */
   --color-positive-soft: #e3f3ec;
@@ -64,35 +64,36 @@
 /* Dark theme: same tokens, different values. Only these variables change,
    so every component picks the theme up without edits. */
 :root[data-theme="dark"] {
-  --color-brand: #10302a;
-  --color-accent-text: #7fd1b0;
-  --color-interactive: #2f8f70;
-  --color-interactive-hover: #3aa383;
-  --color-positive: #3fb98a;
-  --color-negative: #e0776b;
-  --color-info: #5aa6a2;
-  --color-gold: #d8b640;
+  /* Sleek Titanium Obsidian & Cyber Gold (zero green/blue wash) */
+  --color-brand: #09090b;
+  --color-accent-text: #fbbf24;
+  --color-interactive: #f59e0b;
+  --color-interactive-hover: #d97706;
+  --color-positive: #fbbf24;
+  --color-negative: #f87171;
+  --color-info: #a1a1aa;
+  --color-gold: #fbbf24;
 
-  --color-bg: #0f1613;
-  --color-surface: #17211d;
-  --color-surface-soft: #1f2d27;
+  --color-bg: #09090b;
+  --color-surface: #131317;
+  --color-surface-soft: #1c1c22;
 
-  --color-text: #e8eeea;
-  --color-text-muted: #9fb0a8;
-  --color-text-on-brand: #f4f7f5;
+  --color-text: #f4f4f5;
+  --color-text-muted: #a1a1aa;
+  --color-text-on-brand: #fafafa;
 
-  --color-positive-soft: #163328;
-  --color-negative-soft: #3a1f1b;
-  --color-info-soft: #17302f;
-  --color-warning-soft: #3a2e14;
-  --color-warning-text: #e6b865;
-  --color-warning: #d9a441;
-  --color-over: #e0776b;
-  --color-danger: #b5473c;
-  --color-danger-hover: #c4564a;
+  --color-positive-soft: rgba(245, 158, 11, 0.14);
+  --color-negative-soft: rgba(248, 113, 113, 0.14);
+  --color-info-soft: rgba(161, 161, 170, 0.14);
+  --color-warning-soft: rgba(251, 191, 36, 0.16);
+  --color-warning-text: #fcd34d;
+  --color-warning: #f59e0b;
+  --color-over: #f87171;
+  --color-danger: #dc2626;
+  --color-danger-hover: #ef4444;
 
-  --color-border: #2c3b35;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --color-border: #27272f;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.55);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
 
   color-scheme: dark;
