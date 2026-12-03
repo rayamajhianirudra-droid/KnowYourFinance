@@ -139,3 +139,10 @@ The script updates transactions, budgets, and the saved profile in one database
 transaction. It refuses to move data from a registered account or to a populated
 destination. After the move, restart the app and verify the counts using the
 recipient account.
+
+## License
+
+Copyright (c) 2026 The KnowYourFinance authors. All rights reserved.
+
+This is proprietary software. No permission is granted to use, copy, modify,
+distribute or deploy it without written permission. See [LICENSE](LICENSE).
