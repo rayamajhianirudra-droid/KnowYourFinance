@@ -19,7 +19,7 @@ Every change reaches `main` only through a pull request, and every pull request 
 | Frontend unit and component | Helpers (money, dates, PDF and receipt parsing, recurring bills) and React screens | Vitest, Testing Library, jsdom | `frontend/src/__tests__` |
 | Full-stack smoke | The built Docker images start together; sign up, import two files, preview, re-import and security headers work over HTTP | docker compose, curl | `.github/workflows/docker.yml` |
 | Browser end-to-end | A real Chrome signs up, saves its recovery code, reads the dashboard after a transaction is added, saves a savings goal and downloads the monthly report | Playwright | `frontend/tests/financial-planning-smoke.cjs` |
-| Cloud smoke | After each deployment, the live site and its health check answer over HTTPS | curl in the deploy workflow | [deployment.md](deployment.md#5-continuous-delivery) |
+| Cloud smoke | After each deployment: the live page and API report the new commit, the page and security headers load, HTTP redirects to HTTPS, data needs sign in, and the database answers | `scripts/smoke-test.sh`, run by the deploy workflow (and against the local stack in CI) | [deployment.md](deployment.md#3-the-cicd-pipeline) |
 | Performance | Report and import time against NFR-01 and NFR-02 with 5,000 and 1,000 rows | JUnit on PostgreSQL | `PerformanceTest.java` |
 | AI evaluation | Categorizer accuracy and precision on a tuning set and a holdout set | JUnit | `AutoCategorizerEvaluationTest.java` |
 | Coverage gate | Branch coverage of core modules at least 70% | JaCoCo, Vitest v8 | `backend/pom.xml`, `frontend/vite.config.js` |
@@ -53,7 +53,7 @@ Everything at once (needs Java 21, Maven, Node 22 and Docker):
 | Lint | `cd frontend && npm run lint` | |
 | Full-stack smoke | `docker compose up --build`, then follow the steps in `.github/workflows/docker.yml` | CI runs this on every pull request |
 | Browser end-to-end | Start the app on port 3000, `npm install playwright`, then `node frontend/tests/financial-planning-smoke.cjs` | |
-| Cloud smoke | `./scripts/smoke-test.sh https://<live address>` | Run by the deploy workflow after every deployment |
+| Cloud smoke | `./scripts/smoke-test.sh https://<live address>` (bash, curl and jq) | Run by the deploy workflow after every deployment. Safe to run any time: it creates and saves nothing. |
 | Manual checklist | See [manual-tests.md](manual-tests.md) | |
 
 ## 4. Latest results
