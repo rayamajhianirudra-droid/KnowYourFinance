@@ -11,6 +11,7 @@ Every row imported from a bank statement gets one of 14 categories (Groceries, D
 The pipeline for one row:
 
 ```mermaid
+%% file: 10-ai-pipeline.mmd
 flowchart TD
     A[Parsed statement row] --> B[Redact account numbers, emails and phone numbers]
     B --> C{Does one of the user's own merchant rules match?}

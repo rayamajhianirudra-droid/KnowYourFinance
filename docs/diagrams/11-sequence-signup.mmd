@@ -1,0 +1,23 @@
+%% file: 11-sequence-signup.mmd
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant UI as React app
+    participant AC as AuthController
+    participant L as CredentialRateLimiter
+    participant DB as PostgreSQL
+    participant M as Mail server
+
+    UI->>AC: GET /api/auth/csrf
+    U->>UI: email and password (12 or more characters)
+    UI->>AC: POST /api/auth/signup with CSRF token
+    AC->>L: check(address)
+    alt too many attempts
+        AC-->>UI: 429 Try again in a minute
+    else allowed
+        AC->>DB: save account with BCrypt hash of password and recovery code
+        AC->>M: verification link
+        AC-->>UI: session cookie and one-time recovery code
+        UI-->>U: save your recovery code
+    end
+    Note over UI,DB: Every later request is tied to the session's owner id,<br/>and every query filters by it (FR-602)

@@ -1,28 +1,22 @@
 %% file: 06-sequence-report.mmd
 sequenceDiagram
     autonumber
-    actor U as Standard User
-    participant UI as React app
+    actor U as User
+    participant UI as Dashboard
     participant DC as DashboardController
     participant DS as DashboardService
-    participant IS as InsightsService
-    participant Repo as TransactionRepository
+    participant IN as InsightsService
     participant DB as PostgreSQL
 
-    U->>UI: pick month and year
-    UI->>DC: GET /api/dashboard/report
-    DC->>DS: getMonthlyReport(userId, year, month)
-    DS->>Repo: sum income, sum expenses, expenses by category
-    Repo->>DB: aggregate queries for the period
-    DB-->>Repo: totals
-    Repo-->>DS: totals
-    DS->>Repo: same totals for the previous period
-    Repo->>DB: aggregate queries
-    DB-->>Repo: totals
-    Repo-->>DS: previous totals
-    DS->>IS: generate(current, previous)
-    Note over IS: Spending trend notes only appear when the change is 10 percent or more (FR-506)
-    IS-->>DS: list of plain language insights
-    DS-->>DC: report with net savings and breakdown
-    DC-->>UI: 200 report
-    UI-->>U: stat cards, category chart, insights
+    U->>UI: open Dashboard or pick a period
+    UI->>DC: GET /api/dashboard/report?year&month
+    DC->>DS: report for owner and month
+    DS->>DB: sums by type and by category, this and the previous period
+    DS->>IN: compare the two periods
+    IN-->>DS: plain-language highlights (10% rule)
+    DS-->>UI: totals, categories, comparison, highlights
+    UI->>DC: GET /api/dashboard/trends
+    DC-->>UI: up to 12 monthly summaries
+    U->>UI: click a month, or choose a range
+    UI->>UI: group that period's transactions by category,<br/>leaving transfers out, so it matches the chart
+    UI-->>U: What made up the period

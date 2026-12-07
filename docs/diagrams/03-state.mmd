@@ -1,27 +1,28 @@
 %% file: 03-state.mmd
 stateDiagram-v2
-    [*] --> RowRead : statement uploaded
+    [*] --> RowRead : file chosen and read
+    RowRead --> Skipped : bad date, bad amount, too few columns
+    Skipped --> [*] : counted as unreadable
 
-    RowRead --> Skipped : parse failure (bad date, bad amount, too few columns)
-    Skipped --> [*] : counted in rowsSkipped
-
-    RowRead --> Redacted : parsed, digit runs replaced
-    Redacted --> Scoring : redacted description only
-
+    RowRead --> Redacted : numbers, emails and phones replaced
+    Redacted --> RuleMatched : a user rule matches
+    Redacted --> Scoring : no user rule
     Scoring --> AutoCategorized : confidence at least 0.70
-    Scoring --> FallbackOther : confidence below 0.70, no signal, or empty description
-    FallbackOther --> LowConfidence : flag lowConfidence
+    Scoring --> LowConfidence : below 0.70, category Other, flagged
 
+    RuleMatched --> DuplicateCheck
     AutoCategorized --> DuplicateCheck
     LowConfidence --> DuplicateCheck
 
-    DuplicateCheck --> Discarded : identical record exists
-    Discarded --> [*] : counted in duplicatesSkipped
-    DuplicateCheck --> Saved : new record
+    DuplicateCheck --> Discarded : already on record or repeated in the file
+    Discarded --> [*]
+    DuplicateCheck --> Previewed : new
+    Previewed --> [*] : user cancels, nothing saved
+    Previewed --> Saved : user confirms
 
-    Saved --> Reviewed : user edits any field (flag cleared)
-    LowConfidence --> Reviewed : user changes category
-    Reviewed --> Reviewed : further edits
-    Saved --> Deleted : user deletes
-    Reviewed --> Deleted : user deletes
+    Saved --> Reviewed : user edits or changes category, flag cleared
+    Saved --> Split : user splits into lines
+    Split --> Saved : user joins the lines back
+    Saved --> Deleted : user deletes, undoes the import, or erases data
+    Reviewed --> Deleted
     Deleted --> [*]

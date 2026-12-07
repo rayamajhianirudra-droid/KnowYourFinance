@@ -1,15 +1,16 @@
 %% file: 10-ai-pipeline.mmd
 flowchart TD
-    A[Parsed row] --> B[Redact digit runs of 8 or more]
-    B --> C[Score redacted description]
-    C --> D{Confidence at least 0.70?}
-    D -- yes --> E[Assign matched category]
-    D -- no --> F[Assign OTHER]
-    C -. empty text or no signal .-> F
-    F --> G[Set lowConfidence flag]
-    E --> H[Duplicate check then save]
+    A[Parsed statement row] --> B[Redact account numbers, emails and phone numbers]
+    B --> C{Does one of the user's own merchant rules match?}
+    C -- yes --> R[Use the rule's category, confident]
+    C -- no --> D[Score the redacted text against the built-in keyword list]
+    D --> E{Confidence at least 0.70?}
+    E -- yes --> F[Use the matched category]
+    E -- no --> G[Use Other and set the low-confidence flag]
+    R --> H[Duplicate check, then save]
+    F --> H
     G --> H
-    H --> I[User sees result]
+    H --> I[User sees the row; guesses carry an auto-guessed badge]
     I --> J{Category wrong?}
-    J -- yes --> K[User picks category manually, flag cleared]
-    J -- no --> L[Done]
+    J -- yes --> K[User changes it, optionally saving a rule for that merchant]
+    K --> C
