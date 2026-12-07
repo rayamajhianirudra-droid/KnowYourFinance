@@ -4,7 +4,7 @@
 
 KnowYourFinance shows students and anyone else what they earn, spend and save, without ever linking a bank account. You download the statement your bank already gives you (CSV, Excel or PDF) and upload it. KYF removes account numbers before anything is saved, sorts every transaction into a category, and turns it into a clear dashboard: monthly totals, trends you can click into, a spending calendar, budgets, savings goals and recurring bills.
 
-- **Live app:** LIVE_URL
+- **Live app:** [https://kyf-frontend.onrender.com](https://kyf-frontend.onrender.com)
 - **Repository:** https://github.com/rayamajhianirudra-droid/KnowYourFinance
 - **Course:** COMP 425 Software Engineering, Southwest Minnesota State University, Fall 2026
 - **Team Ledger Four:** Anirudra (AJ) Rayamajhi, Ayush Gaire, Sujal Rao, Abdul Mughees
