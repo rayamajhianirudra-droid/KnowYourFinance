@@ -42,9 +42,19 @@ jobs:
         working-directory: frontend
         run: npm run lint
 
-      - name: Run tests
+      # Runs every test and measures branch coverage of the core modules.
+      # Fails if coverage drops below 70% (see vite.config.js).
+      - name: Run tests with coverage
         working-directory: frontend
-        run: npm test
+        run: npm run coverage
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
+          retention-days: 14
 
       - name: Build
         working-directory: frontend
