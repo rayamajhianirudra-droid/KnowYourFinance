@@ -3,79 +3,84 @@ classDiagram
     direction LR
 
     class StatementController {
-        +upload(file, userId, preview) StatementImportResponse
+        +upload(file, preview)
+        +uploadBatch(files, preview)
     }
     class TransactionController {
-        +create(transaction) Transaction
-        +list(userId) List~Transaction~
-        +get(id) Transaction
-        +update(id, transaction) Transaction
-        +delete(id) void
+        +create()
+        +list()
+        +get()
+        +update()
+        +delete()
+        +split(id, lines)
+        +join(id)
     }
     class DashboardController {
-        +report(userId, year, month) MonthlyReportResponse
-        +reportRange(userId, start, end) MonthlyReportResponse
-        +trends(userId, year, month, monthsBack) List~MonthlySummary~
+        +report(year, month)
+        +reportRange(start, end)
+        +trends(year, month, monthsBack)
+    }
+    class BudgetController
+    class CategoryRuleController
+    class FinancialPlanningController
+    class DataResetController
+    class ProfileController
+    class AuthController {
+        +signup()
+        +signin()
+        +session()
+        +verifyEmail()
+        +resetPassword()
+        +changePassword()
+        +deleteAccount()
     }
 
     class StatementImportService {
-        +importCsv(stream, userId, persist) StatementImportResponse
+        +importFile(input, fileName, ownerId, persist)
+    }
+    class StatementTableReader {
+        +read(input, fileName) rows
     }
     class CsvStatementParser {
-        +parse(stream) ParseResult
+        +parse(input, fileName) ParseResult
     }
     class RedactionUtil {
         <<utility>>
-        +redact(rawText) RedactionResult
+        +redact(text) RedactionResult
+    }
+    class CategoryRuleService {
+        +match(userRules, description)
+        +save(ownerId, rule)
+        +list()
+        +delete()
     }
     class AutoCategorizer {
-        +CONFIDENCE_THRESHOLD : double = 0.70
-        +categorizeWithConfidence(description) CategorizationResult
+        +CONFIDENCE_THRESHOLD = 0.70
+        +categorizeWithConfidence(text)
     }
-    class DashboardService {
-        +getMonthlyReport(userId, year, month) MonthlyReportResponse
-        +getReportForRange(userId, start, end) MonthlyReportResponse
-        +getTrends(userId, year, month, monthsBack) List~MonthlySummary~
-    }
-    class InsightsService {
-        +generate(current, previous) List~String~
-    }
-
-    class TransactionRepository {
-        <<interface>>
-        +existsByUserIdAndDateAndDescriptionAndAmountAndType(...) boolean
+    class DashboardService
+    class InsightsService
+    class BudgetService
+    class SplitService
+    class DataResetService
+    class CredentialRateLimiter
+    class EmailVerificationService
+    class AccountTableProtection {
+        +run() enables row level security
     }
 
-    class Transaction {
-        -Long id
-        -LocalDate date
-        -String description
-        -BigDecimal amount
-        -Long userId
-        -Boolean lowConfidence
-    }
-    class TransactionType {
-        <<enumeration>>
-        INCOME
-        EXPENSE
-    }
-    class TransactionCategory {
-        <<enumeration>>
-        GROCERIES
-        DINING
-        OTHER
-        and 11 more
-    }
-
-    StatementController --> StatementImportService : uses
-    StatementImportService --> CsvStatementParser : uses
-    StatementImportService ..> RedactionUtil : calls first
-    StatementImportService --> AutoCategorizer : uses
-    StatementImportService --> TransactionRepository : saves and checks duplicates
-    TransactionController --> TransactionRepository : uses
-    DashboardController --> DashboardService : uses
-    DashboardService --> TransactionRepository : reads
-    DashboardService --> InsightsService : uses
-    TransactionRepository "1" --> "0..*" Transaction : manages
-    Transaction "*" --> "1" TransactionType : type
-    Transaction "*" --> "0..1" TransactionCategory : category
+    StatementController --> StatementImportService
+    StatementImportService --> StatementTableReader
+    StatementImportService --> CsvStatementParser
+    StatementImportService ..> RedactionUtil : first step on every row
+    StatementImportService --> CategoryRuleService : user rules first
+    StatementImportService --> AutoCategorizer : then keywords
+    TransactionController --> SplitService
+    DashboardController --> DashboardService
+    DashboardService --> InsightsService
+    BudgetController --> BudgetService
+    CategoryRuleController --> CategoryRuleService
+    DataResetController --> DataResetService
+    AuthController --> CredentialRateLimiter
+    AuthController --> EmailVerificationService
+    AuthController --> DataResetService : on account deletion

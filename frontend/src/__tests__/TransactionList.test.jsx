@@ -58,3 +58,13 @@ it('disables export when filters match no transactions', async () => {
   expect(screen.getByText('No transactions match these filters.')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Export CSV' }).disabled).toBe(true);
 });
+
+// NFR-10: income and expenses look different wherever transactions are listed.
+it('marks income and expense amounts differently', async () => {
+  await load();
+  const expense = screen.getByText('Coffee, "large"').closest('tr').querySelector('.amount');
+  const income = screen.getByText('=SUM(A1:A2)').closest('tr').querySelector('.amount');
+  expect(expense.className).toContain('amount--expense');
+  expect(income.className).toContain('amount--income');
+  expect(expense.textContent).not.toBe(income.textContent);
+});

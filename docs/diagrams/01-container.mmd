@@ -3,23 +3,22 @@ flowchart LR
     user([Standard User])
 
     subgraph browser [User's browser]
-        spa["React single page app<br/>Vite build, recharts"]
+        spa["React single page app<br/>charts, PDF reader, receipt reader<br/>PDFs and photos stay here"]
     end
 
-    subgraph compose [docker compose on one computer]
-        web["frontend container<br/>nginx serves the app<br/>and forwards /api"]
-        api["backend container<br/>Spring Boot REST API<br/>controllers, services, JPA"]
-        db[("db container<br/>PostgreSQL 16<br/>volume kyf-db-data")]
+    subgraph server [Docker containers, local or in the cloud]
+        web["frontend container<br/>nginx: serves the app,<br/>forwards /api, security headers"]
+        api["backend container<br/>Spring Boot REST API<br/>sessions, CSRF, services, JPA"]
+        db[("PostgreSQL 16<br/>row level security on every table")]
     end
 
-    supa[("Supabase PostgreSQL<br/>optional, set in .env")]
+    mail["SMTP server<br/>Mailpit locally"]
+    file[/"Statement file<br/>downloaded by the user"/]
 
-    csv[/"Bank statement CSV<br/>exported by the user"/]
-
-    user -->|opens localhost:3000| spa
-    user -.->|downloads from own bank| csv
-    csv -.->|user uploads file| spa
-    spa -->|HTTP| web
-    web -->|"/api proxied"| api
+    user -->|HTTPS| spa
+    user -.->|downloads from own bank| file
+    file -.->|chosen in the browser| spa
+    spa -->|"HTTPS, JSON and file upload"| web
+    web -->|"/api forwarded"| api
     api -->|JDBC| db
-    api -.->|JDBC, only if configured| supa
+    api -->|verification email| mail

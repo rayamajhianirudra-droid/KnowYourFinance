@@ -1,18 +1,67 @@
 %% file: 08-erd.mmd
 erDiagram
-    USERS ||--o{ TRANSACTIONS : "owns (planned, not built)"
+    KYF_ACCOUNTS ||--o{ TRANSACTIONS : owns
+    KYF_ACCOUNTS ||--o{ MONTHLY_BUDGETS : owns
+    KYF_ACCOUNTS ||--o{ SAVINGS_GOALS : owns
+    KYF_ACCOUNTS ||--o{ CATEGORY_RULES : owns
+    KYF_ACCOUNTS ||--o{ SUBSCRIPTION_DECISIONS : owns
+    KYF_ACCOUNTS ||--o| USER_PROFILE : has
+    KYF_ACCOUNTS ||--o{ EMAIL_VERIFICATION_TOKENS : has
 
-    USERS {
-        bigint id PK "planned"
+    KYF_ACCOUNTS {
+        bigint id PK
+        varchar email UK "254"
+        varchar password_hash "BCrypt"
+        boolean email_verified
+        varchar recovery_hash "BCrypt, nullable"
     }
-
     TRANSACTIONS {
-        bigint id PK "identity, generated"
-        date date "not null"
-        varchar description "not null, already redacted"
-        numeric amount "numeric(19,4), not null, always positive"
-        varchar type "not null, INCOME or EXPENSE"
-        varchar category "one of 14 values, nullable"
-        bigint user_id FK "not null, implicit user 1 for now"
-        boolean low_confidence "default false"
+        bigint id PK
+        date date
+        varchar description "redacted, 255"
+        numeric amount "19,4, always positive"
+        varchar type "INCOME or EXPENSE"
+        varchar category "one of 14"
+        bigint user_id "owner"
+        boolean low_confidence
+        varchar split_group "nullable"
+        varchar split_source_description "nullable"
+        numeric split_source_amount "nullable"
+    }
+    MONTHLY_BUDGETS {
+        bigint id PK
+        bigint user_id "owner"
+        date month_start
+        varchar category
+        numeric limit_amount
+    }
+    SAVINGS_GOALS {
+        uuid id PK
+        bigint owner_id
+        varchar name
+        numeric target_amount
+        numeric saved_amount
+        date deadline
+    }
+    CATEGORY_RULES {
+        bigint id PK
+        bigint user_id "owner"
+        varchar pattern "lowercase merchant text"
+        varchar category
+    }
+    SUBSCRIPTION_DECISIONS {
+        bigint owner_id PK
+        varchar merchant_key PK
+        varchar status "ESSENTIAL, UNNECESSARY or CANCELLED"
+    }
+    USER_PROFILE {
+        bigint user_id PK
+        varchar full_name "optional"
+    }
+    EMAIL_VERIFICATION_TOKENS {
+        bigint id PK
+        bigint account_id
+        varchar token_hash
+        timestamp expires_at
+        timestamp used_at
     }

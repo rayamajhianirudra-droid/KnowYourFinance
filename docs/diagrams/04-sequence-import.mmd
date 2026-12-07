@@ -1,44 +1,38 @@
 %% file: 04-sequence-import.mmd
 sequenceDiagram
     autonumber
-    actor U as Standard User
+    actor U as User
     participant UI as React app
     participant SC as StatementController
     participant IS as StatementImportService
-    participant P as CsvStatementParser
+    participant P as Reader and parser
     participant R as RedactionUtil
-    participant AC as AutoCategorizer
-    participant Repo as TransactionRepository
+    participant C as Rules, then AutoCategorizer
     participant DB as PostgreSQL
 
-    U->>UI: choose CSV file and upload
-    UI->>SC: POST /api/statements/upload
-    alt file larger than 10 MB
-        SC-->>UI: 400 with clear error message
-        UI-->>U: show file too large
-    else file accepted
-        SC->>IS: importCsv(stream, userId, persist)
-        IS->>P: parse(stream)
-        P-->>IS: parsed rows and skipped row count
-        IS->>Repo: findByUserIdAndDateBetween(first date, last date)
-        Repo->>DB: one select for the whole file
-        DB-->>Repo: existing transactions in that span
-        Repo-->>IS: keys of existing transactions
-        loop each parsed row
-            IS->>R: redact(description)
-            Note over IS,R: Redaction is always the first step on a row (FR-204)
-            R-->>IS: safe description and redacted flag
-            IS->>AC: categorizeWithConfidence(safe description)
-            AC-->>IS: category and confidence
-            alt key already known (database or earlier in this file)
-                IS->>IS: increment duplicatesSkipped
-            else new transaction
-                IS->>IS: add to the list to save
-            end
-        end
-        IS->>Repo: saveAll(new transactions)
-        Repo->>DB: batched inserts, 50 rows per batch
-        IS-->>SC: summary and saved transactions
-        SC-->>UI: 200 parsed, saved, redacted, skipped, duplicates
-        UI-->>U: show import summary
+    U->>UI: choose up to 12 files
+    opt a PDF
+        UI->>UI: read it with pdf.js and turn rows into CSV
     end
+    UI->>SC: POST /api/statements/upload-batch?preview=true
+    loop each file, on its own
+        SC->>IS: importFile(file, owner, persist=false)
+        IS->>P: read and parse rows
+        P-->>IS: rows and unreadable count
+        IS->>DB: one lookup of existing rows in the file's date span
+        loop each row
+            IS->>R: redact(description)
+            Note over IS,R: always the first step (FR-204)
+            IS->>C: category for the redacted text
+            IS->>IS: skip if already known
+        end
+        IS-->>SC: summary for this file, or a message if it failed
+    end
+    SC-->>UI: one result per file
+    UI-->>U: Review before saving
+    U->>UI: Confirm and save
+    UI->>SC: same files, preview=false
+    SC->>IS: importFile(file, owner, persist=true)
+    IS->>DB: lock this owner's imports, then save in batches
+    SC-->>UI: saved counts and ids
+    UI-->>U: done, with Undo last import

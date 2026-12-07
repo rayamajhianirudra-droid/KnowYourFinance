@@ -1,19 +1,38 @@
 # KnowYourFinance (KYF)
 
-A personal finance app that helps you understand what you earn, spend, and save — **without linking your bank account.**
+**Know your money. Keep your bank login.**
 
-Instead of connecting to your bank (Plaid-style), you upload a CSV export of your statement. KYF parses it, automatically strips out anything that looks like an account/routing number, categorizes the transactions, and gives you a month/year income-vs-expense report. Cash spending is covered too, through manual entry — it lands in the exact same dashboard as everything else.
+KnowYourFinance shows students and anyone else what they earn, spend and save, without ever linking a bank account. You download the statement your bank already gives you (CSV, Excel or PDF) and upload it. KYF removes account numbers before anything is saved, sorts every transaction into a category, and turns it into a clear dashboard: monthly totals, trends you can click into, a spending calendar, budgets, savings goals and recurring bills.
 
-## Why no bank linking?
+- **Live app:** LIVE_URL
+- **Repository:** https://github.com/rayamajhianirudra-droid/KnowYourFinance
+- **Course:** COMP 425 Software Engineering, Southwest Minnesota State University, Fall 2026
+- **Team Ledger Four:** Anirudra (AJ) Rayamajhi, Ayush Gaire, Sujal Rao, Abdul Mughees
+- **Faculty advisor:** Dr. Mohammad Shahab Uddin
 
-Most budgeting apps ask for your bank login and keep a standing connection to your account. KYF never does. The tradeoff is explicit: you lose automatic real-time syncing, and in exchange the app is structurally incapable of leaking your bank credentials — because it never has them in the first place. See [`docs/build-log/02-statement-upload-pipeline.md`](docs/build-log/02-statement-upload-pipeline.md) for exactly how the redaction works.
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [User guide](docs/user-guide.md) | How to sign up, import statements, fix categories and read the dashboard |
+| [Requirements](docs/requirements.md) | Every functional and non-functional requirement, with what was added, changed or dropped and why |
+| [Design](docs/design.md) | Architecture, classes, data model and sequence diagrams of the final system |
+| [AI feature](docs/ai-feature.md) | How automatic categorization works, its evaluation, limitations and ethics |
+| [Testing](docs/testing.md) | Test strategy, how to run each kind of test, results, acceptance testing and the traceability matrix |
+| [Deployment](docs/deployment.md) | The cloud setup, CI/CD pipeline, environment variables, deploying and rolling back |
+| [Acceptance testing kit](docs/acceptance-testing.md) | Scripts and record sheets for testers outside the team |
+| [Manual test checklist](docs/manual-tests.md) | Hand checks for things automation does not cover |
+| [Diagrams](docs/diagrams/README.md) | Every Mermaid diagram as its own file |
+| [Build log](docs/build-log/) | How the app was built, step by step, with the reasons behind each decision |
+| Earlier milestones | [Milestone 2 SRS](docs/requirements/milestone-2-srs.md), [Milestone 3 design](docs/design/milestone-3-design.md), [test reports](docs/testing/) |
 
 ## Project structure
 
 ```
-backend/    Spring Boot 3.5 / Java 21 REST API
-frontend/   React (Vite) UI
-docs/       build-log/ — plain-language documentation of every decision made, in build order
+backend/    Spring Boot 3.5 REST API on Java 21
+frontend/   React 19 single page app built with Vite, served by nginx
+docs/       All documentation (see the table above)
+.github/    CI/CD workflows: backend, frontend, Docker images and deployment
 ```
 
 ## Running it locally
@@ -57,52 +76,16 @@ One command runs everything (needs Java 21, Maven, Node 22, and Docker for the d
 ./run-tests.sh
 ```
 
-Or run the two halves separately:
+Or run each part on its own:
 
 ```bash
-(cd backend && mvn -B verify)
-(cd frontend && npm ci && npm run lint && npm test && npm run build)
+(cd backend && mvn -B verify)                  # backend tests and the 70% branch coverage gate
+(cd frontend && npm ci && npm run lint && npm run coverage && npm run build)
 ```
 
-The manual test checklist is in [docs/manual-tests.md](docs/manual-tests.md).
+Coverage reports are written to `backend/target/site/jacoco/index.html` and `frontend/coverage/index.html`. Details for every kind of test, including the end-to-end and cloud smoke tests, are in [docs/testing.md](docs/testing.md#3-how-to-run-the-tests).
 
-## Core features
-
-- **Statement upload** (`POST /api/statements/upload-batch`) — up to 12 files at once (CSV, TSV, TXT or Excel .xlsx), redacted + categorized transactions out, one result per file. The single file endpoint `POST /api/statements/upload` still works.
-- **Manual entry** (`POST /api/transactions`) — for cash spending, which never appears on a bank statement
-- **Monthly report** (`GET /api/dashboard/report`) — income, expenses, net savings, and a category breakdown for any month/year you pick
-- **Transaction list** — every transaction on file, statement-imported or manual, in one place
-
-## Documentation
-
-Everything is documented as it was built, in order, in [`docs/build-log/`](docs/build-log/):
-
-1. [Backend foundations](docs/build-log/01-backend-foundations.md) — project scaffold, the `Transaction` model, why `BigDecimal`/enums
-2. [Statement upload pipeline](docs/build-log/02-statement-upload-pipeline.md) — the redaction mechanism, in full
-3. [Minimal frontend](docs/build-log/03-minimal-frontend.md) — the React UI
-4. [Error handling](docs/build-log/04-error-handling.md) — clean API error responses
-5. [First tests](docs/build-log/05-first-tests.md) — unit and controller-level tests
-
-## Requirements and design
-
-- [Milestone 2: Software Requirements Specification](docs/requirements/milestone-2-srs.md)
-- [Milestone 3: Formal Analysis and Design Document](docs/design/milestone-3-design.md)
-- [Mermaid diagram sources](docs/diagrams/) (one file per diagram, kept in sync with the design document)
-- [Test reports](docs/testing/): Milestone 3 and Milestone 4
-
-## Course context
-
-This is a COMP 425 (Software Engineering) semester project at SMSU, following a waterfall model across six milestones (Opportunity Study, Requirements Spec, Design Doc, MVP and Docker, Testing and CI/CD, Final Showcase). It's also being used as a personal learning project — every technical decision is documented in plain language, not just implemented.
-
-## Status
-
-Milestone 4 added Docker, a build and publish pipeline, faster imports and trends, and a larger test suite. See [build log 19](docs/build-log/19-milestone-4-docker-ci-and-efficiency.md) and the [Milestone 4 test report](docs/testing/milestone-4-test-report.md). KYF now supports sign-up and sign-in with account-scoped financial data. See [Accounts and the existing database](#accounts-and-the-existing-database) for setup and legacy data handling.
-
-## Monthly category budgets
-
-Open **Budgets** to set category limits for a month, track expense progress, and see alerts at 80% and over budget. Limits are saved in the database; removing one leaves transactions untouched. See [the budget guide](docs/features/monthly-budgets.md) for behavior, API endpoints and deployment notes.
-
-## Accounts and the existing database
+## Accounts and older local data
 
 Open the Compose web address, select **Create an account**, and use a synthetic
 email and a unique password to demo local sign-up. Reload to check that the
