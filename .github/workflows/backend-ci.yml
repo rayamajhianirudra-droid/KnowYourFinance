@@ -66,3 +66,24 @@ jobs:
           name: backend-test-reports
           path: backend/target/surefire-reports
           retention-days: 14
+
+      # Prints branch and line coverage per package to the log and the run's
+      # summary page, so the numbers can be read without downloading anything.
+      - name: Coverage summary
+        if: always()
+        working-directory: backend
+        run: |
+          [ -f target/site/jacoco/jacoco.csv ] || exit 0
+          awk -F, 'NR>1 { p=$2; sub(/.*\./, "", p); bm[p]+=$6; bc[p]+=$7; lm[p]+=$8; lc[p]+=$9 }
+            END { print "| Package | Branch coverage | Line coverage |"; print "| --- | --- | --- |";
+              for (p in bm) { b=bm[p]+bc[p]; l=lm[p]+lc[p];
+                printf "| %s | %s | %.1f%% |\n", p, (b ? sprintf("%.1f%% (%d/%d)", 100*bc[p]/b, bc[p], b) : "no branches"), (l ? 100*lc[p]/l : 0) } }' \
+            target/site/jacoco/jacoco.csv | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-coverage
+          path: backend/target/site/jacoco
+          retention-days: 14

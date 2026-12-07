@@ -17,5 +17,14 @@ export default defineConfig({
     // Component and helper tests run in a simulated browser, no real one needed.
     environment: 'jsdom',
     globals: true,
+    // Branch coverage gate for the core modules: the helpers that work out
+    // money, dates, statements and categories, and the API client. The
+    // build fails if any of these drops below 70%.
+    coverage: {
+      provider: 'v8',
+      include: ['src/utils/**', 'src/api.js'],
+      reporter: ['text-summary', 'json-summary', 'html'],
+      thresholds: { branches: 70 },
+    },
   },
 })

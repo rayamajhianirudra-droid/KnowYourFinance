@@ -26,3 +26,6 @@ dist-ssr
 # Receipt reader files, copied from node_modules by scripts/copy-ocr-assets.mjs
 public/ocr
 public/pdf
+
+# Test coverage reports
+coverage
