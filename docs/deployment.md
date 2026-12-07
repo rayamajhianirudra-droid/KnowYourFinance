@@ -2,7 +2,7 @@
 
 KnowYourFinance runs in the cloud as two Docker containers on Render, with its database on Supabase. The containers are the same images that CI builds and publishes for every merge to main, so what we test is what we run.
 
-Live site: `LIVE_URL`
+Live site: [https://kyf-frontend.onrender.com](https://kyf-frontend.onrender.com)
 
 ## 1. What runs where
 
