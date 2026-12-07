@@ -43,17 +43,25 @@ describe("theme-init.js", () => {
   });
 });
 
-describe("nginx.conf", () => {
+describe("nginx.conf.template", () => {
   const include = "include /etc/nginx/snippets/security-headers.conf;";
 
   it("includes the security headers at server level and wherever add_header is used", () => {
-    const config = read("nginx.conf");
+    const config = read("nginx.conf.template");
     const locations = [...config.matchAll(/location\s+\S+\s*\{([^}]*)\}/g)].map((match) => match[1]);
 
     expect(config.split(/location\s+\S+\s*\{/)[0]).toContain(include);
     for (const body of locations.filter((text) => /^\s*add_header\s/m.test(text))) {
       expect(body).toContain(include);
     }
+  });
+
+  it("only fills in the settings the image provides", () => {
+    // The nginx image replaces ${NAME} with environment variables when the
+    // container starts. A typo here would leave a broken line in the config.
+    const names = [...read("nginx.conf.template").matchAll(/\$\{(\w+)\}/g)].map((match) => match[1]);
+
+    expect(new Set(names)).toEqual(new Set(["PORT", "NGINX_LOCAL_RESOLVERS", "KYF_BACKEND_URL"]));
   });
 
   it("sends each required header, and does not allow inline scripts", () => {

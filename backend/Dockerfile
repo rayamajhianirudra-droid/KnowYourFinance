@@ -28,12 +28,17 @@ USER kyf
 
 EXPOSE 8080
 
+# The commit this image was built from. /api/health reports it, so a
+# deploy can check that the new version is the one actually running.
+ARG GIT_SHA=dev
+ENV KYF_VERSION=$GIT_SHA
+
 # MaxRAMPercentage lets the JVM size its memory from the container limit
 # instead of the whole host, which avoids surprise out-of-memory kills.
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC"
 
 # Docker marks the container unhealthy if the API stops answering.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-  CMD curl -fsS http://localhost:8080/api/health || exit 1
+  CMD curl -fsS "http://localhost:${PORT:-8080}/api/health" || exit 1
 
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

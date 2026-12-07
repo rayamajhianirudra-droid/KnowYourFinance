@@ -1,15 +1,25 @@
 %% file: 09-deployment.mmd
 flowchart LR
-    dev[Developer pushes or opens pull request] --> gh[GitHub repository]
-    gh --> ci1[Backend CI<br/>JDK 21, mvn verify]
-    gh --> ci2[Frontend CI<br/>npm ci, lint, build]
-    ci1 --> gate{Both green?}
-    ci2 --> gate
-    gate -- no --> fix[Fix and push again]
-    fix --> gh
-    gate -- yes --> merge[Merge to main]
-    merge --> docker[Planned: build Docker images]
-    docker --> run[Planned: run containers]
-    run --> db[(Supabase PostgreSQL)]
+    subgraph gh[GitHub]
+        pr[Pull request] --> ci[Backend CI, Frontend CI<br/>and Docker image checks]
+        ci --> merge[Merge to main]
+        merge --> build[Docker images workflow<br/>build, test, push tagged with the commit]
+        build --> deploy[Deploy workflow]
+        secrets[/"GitHub Secrets<br/>Render deploy hook URLs"/] -.-> deploy
+    end
 
-    secrets[/"Database URL, username and password<br/>kept in environment variables only"/] -.-> run
+    build --> ghcr[(GitHub Container Registry<br/>knowyourfinance-backend<br/>knowyourfinance-frontend)]
+    deploy -- "deploy hook with imgURL pinned to the commit" --> render
+
+    subgraph render[Render]
+        fe[kyf-frontend web service<br/>nginx serving the React app]
+        be[kyf-backend web service<br/>Spring Boot API]
+        envs[/"Environment variables<br/>database login, cookie and mail settings"/] -.-> be
+    end
+
+    ghcr -- pulls image --> fe
+    ghcr -- pulls image --> be
+    user([Browser on laptop or phone]) -- HTTPS --> fe
+    fe -- "/api/* over HTTPS" --> be
+    be -- "JDBC over TLS, Session Pooler" --> db[(Supabase PostgreSQL<br/>row level security on every table)]
+    deploy -- "smoke test waits for the new commit" --> fe

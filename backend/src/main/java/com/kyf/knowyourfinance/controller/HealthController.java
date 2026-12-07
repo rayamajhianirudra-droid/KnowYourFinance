@@ -1,5 +1,6 @@
 package com.kyf.knowyourfinance.controller;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,19 +22,29 @@ import java.util.Map;
 @RestController
 public class HealthController {
 
+    // The commit the running image was built from, or "dev" outside Docker.
+    // After a deploy, the smoke test waits until this matches the commit
+    // it deployed, so it never passes by checking the old version.
+    private final String version;
+
+    public HealthController(@Value("${kyf.version:dev}") String version) {
+        this.version = version;
+    }
+
     /**
      * @GetMapping("/api/health") means: when an HTTP GET request arrives
      * at the path /api/health, run this method.
      *
      * We return a Map here - Spring automatically serializes it into a
      * JSON object in the response, e.g.:
-     *   { "status": "ok", "service": "knowyourfinance", "timestamp": "..." }
+     *   { "status": "ok", "service": "knowyourfinance", "version": "...", "timestamp": "..." }
      */
     @GetMapping("/api/health")
     public Map<String, Object> health() {
         return Map.of(
                 "status", "ok",
                 "service", "knowyourfinance",
+                "version", version,
                 "timestamp", Instant.now().toString()
         );
     }

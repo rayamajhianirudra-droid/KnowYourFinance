@@ -12,12 +12,14 @@ on:
       - "backend/**"
       - "frontend/**"
       - "docker-compose.yml"
+      - "scripts/smoke-test.sh"
       - ".github/workflows/docker.yml"
   pull_request:
     paths:
       - "backend/**"
       - "frontend/**"
       - "docker-compose.yml"
+      - "scripts/smoke-test.sh"
       - ".github/workflows/docker.yml"
 
 concurrency:
@@ -64,6 +66,10 @@ jobs:
         with:
           context: ${{ matrix.service }}
           push: ${{ github.event_name == 'push' }}
+          # Stamped into the image so /api/health and /version.txt can say
+          # which commit is running. The deploy workflow checks it.
+          build-args: |
+            GIT_SHA=${{ github.sha }}
           tags: |
             ${{ steps.name.outputs.image }}:latest
             ${{ steps.name.outputs.image }}:${{ github.sha }}
@@ -101,6 +107,8 @@ jobs:
           done
           # The theme script must be a real file, not the page returned as a fallback.
           curl -fsS http://localhost:3000/theme-init.js | grep -q "kyf-theme"
+          # The image says which commit it was built from.
+          curl -fsS http://localhost:3000/version.txt | grep -qx "dev"
       - name: Show container logs if something failed
         if: failure()
         run: docker logs kyf-web
@@ -119,6 +127,10 @@ jobs:
           docker compose up --build -d --wait --wait-timeout 300
       - name: Health check through the web address
         run: curl -fsS http://localhost:3000/api/health
+      # The same script the deploy workflow runs against the live site, so
+      # a change that would break it is caught here first.
+      - name: Deploy smoke test against the local stack
+        run: ./scripts/smoke-test.sh http://localhost:3000
       - name: Create a synthetic account for the smoke test
         run: |
           jar="$RUNNER_TEMP/kyf-cookies"
