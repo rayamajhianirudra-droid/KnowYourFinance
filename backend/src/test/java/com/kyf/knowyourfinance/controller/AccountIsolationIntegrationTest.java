@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -48,6 +49,24 @@ class AccountIsolationIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired TransactionRepository transactions;
+    @Autowired JdbcTemplate jdbc;
+
+    @Test
+    void everyAppTableHasRowLevelSecurityOn() {
+        // A hosted database can expose tables through a public API; with row
+        // level security on and no policies, that API can read none of them.
+        for (String table : java.util.List.of("kyf_accounts", "email_verification_tokens", "transactions",
+                "monthly_budgets", "savings_goals", "subscription_decisions", "category_rules", "user_profile")) {
+            Boolean on = jdbc.queryForObject(
+                    "SELECT relrowsecurity FROM pg_class WHERE relname = ? AND relkind = 'r'", Boolean.class, table);
+            assertTrue(Boolean.TRUE.equals(on), table + " must have row level security on");
+        }
+        java.util.List<String> unprotected = jdbc.queryForList("""
+                SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public' AND c.relkind = 'r' AND NOT c.relrowsecurity
+                """, String.class);
+        assertTrue(unprotected.isEmpty(), "tables without row level security: " + unprotected);
+    }
 
     @Test
     void copiesPreviousBudgetLimitsAcrossYearsWithoutOverwritingOrSharing() throws Exception {

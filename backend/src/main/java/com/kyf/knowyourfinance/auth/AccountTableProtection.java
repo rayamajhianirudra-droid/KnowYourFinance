@@ -5,6 +5,14 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
+/**
+ * Turns on row level security for every table the app owns. A hosted
+ * PostgreSQL such as Supabase can expose new tables through a public API;
+ * with row level security on and no policies, that API reads nothing,
+ * while the backend's own database user (the table owner) still works.
+ */
 @Component
 public class AccountTableProtection implements ApplicationRunner {
     private final JdbcTemplate database;
@@ -13,14 +21,21 @@ public class AccountTableProtection implements ApplicationRunner {
         this.database = database;
     }
 
+    /** Every table the app creates. A new table must be added here too. */
+    static final List<String> PROTECTED_TABLES = List.of(
+            "kyf_accounts",
+            "email_verification_tokens",
+            "transactions",
+            "monthly_budgets",
+            "savings_goals",
+            "subscription_decisions",
+            "category_rules",
+            "user_profile");
+
     @Override
     public void run(ApplicationArguments args) {
-        // Hosted databases may grant new public tables to browser-facing roles.
-        // The owner used by this backend can still read and write credentials.
-        database.execute("ALTER TABLE kyf_accounts ENABLE ROW LEVEL SECURITY");
-        database.execute("ALTER TABLE email_verification_tokens ENABLE ROW LEVEL SECURITY");
-        database.execute("ALTER TABLE savings_goals ENABLE ROW LEVEL SECURITY");
-        database.execute("ALTER TABLE subscription_decisions ENABLE ROW LEVEL SECURITY");
-        database.execute("ALTER TABLE category_rules ENABLE ROW LEVEL SECURITY");
+        for (String table : PROTECTED_TABLES) {
+            database.execute("ALTER TABLE " + table + " ENABLE ROW LEVEL SECURITY");
+        }
     }
 }

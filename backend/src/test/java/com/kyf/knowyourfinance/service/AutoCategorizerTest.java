@@ -87,4 +87,31 @@ class AutoCategorizerTest {
         assertTrue(categorizer.categorizeWithConfidence("").isLowConfidence());
         assertTrue(categorizer.categorizeWithConfidence(null).isLowConfidence());
     }
+
+    @Test
+    void matchesKeywordsOnlyAtTheStartOfAWord() {
+        assertEquals(TransactionCategory.RENT_MORTGAGE, categorizer.categorize("RENT PAYMENT APARTMENT LLC"));
+        // "rent" inside "current" is not rent.
+        assertEquals(TransactionCategory.OTHER, categorizer.categorize("CURRENT BALANCE ADJUSTMENT"));
+        assertTrue(AutoCategorizer.startsAWord("seashell shell oil", "shell"));
+        assertFalse(AutoCategorizer.startsAWord("seashell", "shell"));
+    }
+
+    @Test
+    void checksMoreSpecificNamesFirst() {
+        assertEquals(TransactionCategory.DINING, categorizer.categorize("UBER EATS PENDING"));
+        assertEquals(TransactionCategory.TRANSPORTATION, categorizer.categorize("UBER *TRIP"));
+        assertEquals(TransactionCategory.SUBSCRIPTIONS, categorizer.categorize("AMAZON PRIME*2K4LM"));
+        assertEquals(TransactionCategory.SHOPPING, categorizer.categorize("AMAZON.COM*AB12CD"));
+        assertEquals(TransactionCategory.UTILITIES, categorizer.categorize("T-MOBILE AUTOPAY"));
+        assertEquals(TransactionCategory.TRANSFER, categorizer.categorize("CAPITAL ONE AUTOPAY"));
+    }
+
+    @Test
+    void knowsCommonStudentMerchants() {
+        assertEquals(TransactionCategory.GROCERIES, categorizer.categorize("PURCHASE AUTHORIZED ON 03/02 HY-VEE MARSHALL"));
+        assertEquals(TransactionCategory.TRANSPORTATION, categorizer.categorize("KWIK TRIP 1234 MARSHALL MN"));
+        assertEquals(TransactionCategory.EDUCATION, categorizer.categorize("BOOKSTORE TEXTBOOKS"));
+        assertEquals(TransactionCategory.INCOME, categorizer.categorize("IRS TREAS 310 TAX REF"));
+    }
 }
