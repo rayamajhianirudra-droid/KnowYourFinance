@@ -28,7 +28,8 @@ class PasswordRecoveryTest {
 
     private static final String EMAIL = "student@example.test";
     private static final String OLD_PASSWORD = "an old long password";
-    private static final String NEW_PASSWORD = "a brand new password";
+    // #79 requires upper, lower, a digit and a special character in a new password.
+    private static final String NEW_PASSWORD = "A brand new passw0rd!";
 
     private final AccountRepository accounts = mock(AccountRepository.class);
     private final PasswordEncoder passwords = new BCryptPasswordEncoder(4);

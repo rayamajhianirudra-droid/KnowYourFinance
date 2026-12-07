@@ -55,7 +55,7 @@ class EmailVerificationIntegrationTest {
     @MockBean MailSender mail;
 
     private static final String EMAIL = "verify@example.test";
-    private static final String PASSWORD = "synthetic-password-1";
+    private static final String PASSWORD = "Synthetic-password-1";
 
     @Test
     void signUpSendsAVerificationLinkAndTheLinkVerifiesTheEmail() throws Exception {
@@ -133,6 +133,8 @@ class EmailVerificationIntegrationTest {
     }
 
     private String credentials(String email, String password) throws Exception {
-        return json.writeValueAsString(new AuthController.Credentials(email, password));
+        // #79 replaced Credentials with SignupRequest; the name/username fields are optional.
+        return json.writeValueAsString(
+                new AuthController.SignupRequest(null, null, null, null, email, password));
     }
 }

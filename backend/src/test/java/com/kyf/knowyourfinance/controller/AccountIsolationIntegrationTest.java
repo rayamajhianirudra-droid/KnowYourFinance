@@ -209,7 +209,7 @@ class AccountIsolationIntegrationTest {
     void aForgottenPasswordIsRecoveredWithTheSavedCodeOnlyOnce() throws Exception {
         String email = "recover-me@example.test";
         var signup = post("/api/auth/signup").contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("email", email, "password", "Synthetic test password")));
+                .content(json.writeValueAsString(Map.of("email", email, "password", "Synthetic test passw0rd!")));
         String body = mvc.perform(withCsrf(signup, new MockHttpSession()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.recoveryCode").isNotEmpty())
                 .andReturn().getResponse().getContentAsString();
@@ -217,26 +217,26 @@ class AccountIsolationIntegrationTest {
 
         var wrong = post("/api/auth/reset-password").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("email", email, "recoveryCode", "AAAA-AAAA-AAAA-AAAA-AAAA",
-                        "newPassword", "Another synthetic password")));
+                        "newPassword", "Another synthetic passw0rd!")));
         mvc.perform(withCsrf(wrong, new MockHttpSession())).andExpect(status().isUnauthorized());
 
         var reset = post("/api/auth/reset-password").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("email", email, "recoveryCode", code,
-                        "newPassword", "Another synthetic password")));
+                        "newPassword", "Another synthetic passw0rd!")));
         mvc.perform(withCsrf(reset, new MockHttpSession()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.recoveryCode").isNotEmpty());
 
         var again = post("/api/auth/reset-password").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("email", email, "recoveryCode", code,
-                        "newPassword", "Yet another synthetic password")));
+                        "newPassword", "Yet another synthetic passw0rd!")));
         mvc.perform(withCsrf(again, new MockHttpSession())).andExpect(status().isUnauthorized());
 
         var oldPassword = post("/api/auth/signin").contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("email", email, "password", "Synthetic test password")));
+                .content(json.writeValueAsString(Map.of("email", email, "password", "Synthetic test passw0rd!")));
         mvc.perform(withCsrf(oldPassword, new MockHttpSession())).andExpect(status().isUnauthorized());
 
         var newPassword = post("/api/auth/signin").contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("email", email, "password", "Another synthetic password")));
+                .content(json.writeValueAsString(Map.of("email", email, "password", "Another synthetic passw0rd!")));
         mvc.perform(withCsrf(newPassword, new MockHttpSession())).andExpect(status().isOk());
     }
 
@@ -244,7 +244,7 @@ class AccountIsolationIntegrationTest {
         var session = new MockHttpSession();
         String preAuthId = session.getId();
         var request = post("/api/auth/{action}", action).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("email", email, "password", "Synthetic test password")));
+                .content(json.writeValueAsString(Map.of("email", email, "password", "Synthetic test passw0rd!")));
         var authenticated = (MockHttpSession) mvc.perform(withCsrf(request, session))
                 .andExpect(status().isOk()).andReturn().getRequest().getSession(false);
         assertNotEquals(preAuthId, authenticated.getId());
