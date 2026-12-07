@@ -1,0 +1,126 @@
+name: Deploy
+
+# Continuous delivery. When the "Docker images" workflow has built and
+# published new images from main, this asks Render to run exactly those
+# images (pinned by commit, never "latest"), then runs the smoke test
+# against the live site until it reports the new commit.
+#
+# Run it by hand from the Actions tab to redeploy, or to roll back: give
+# the commit of an earlier good build and Render switches both services
+# back to that commit's images. See docs/deployment.md.
+#
+# Needs, under Settings > Secrets and variables > Actions:
+#   secret   RENDER_BACKEND_DEPLOY_HOOK   deploy hook URL of the backend service
+#   secret   RENDER_FRONTEND_DEPLOY_HOOK  deploy hook URL of the frontend service
+#   variable KYF_LIVE_URL                 the public https address of the frontend
+# Until they are set, the workflow says so and stops without failing.
+
+on:
+  workflow_run:
+    workflows: ["Docker images"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit to deploy (full 40 character SHA). Leave empty for the newest build of main."
+        required: false
+        default: ""
+
+# One deploy at a time, and a newer one waits instead of cancelling a
+# deploy that is halfway through.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  deploy:
+    # Only after a successful image build from a push to main, or by hand.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: production
+      url: ${{ vars.KYF_LIVE_URL }}
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Check the deploy settings
+        id: settings
+        env:
+          BACKEND_HOOK: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}
+          FRONTEND_HOOK: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}
+          LIVE_URL: ${{ vars.KYF_LIVE_URL }}
+        run: |
+          if [ -z "$BACKEND_HOOK" ] || [ -z "$FRONTEND_HOOK" ] || [ -z "$LIVE_URL" ]; then
+            echo "::warning::Deploy skipped: set RENDER_BACKEND_DEPLOY_HOOK, RENDER_FRONTEND_DEPLOY_HOOK and KYF_LIVE_URL (see docs/deployment.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The commit whose images to run: the build that triggered this, the
+      # one typed in by hand, or else the newest successful build of main.
+      - name: Pick the commit
+        id: pick
+        if: steps.settings.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_SHA: ${{ inputs.commit }}
+        run: |
+          sha="${RUN_SHA:-$INPUT_SHA}"
+          if [ -z "$sha" ]; then
+            sha=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow docker.yml --branch main \
+              --event push --status success --limit 1 --json headSha --jq '.[0].headSha')
+          fi
+          if ! printf '%s' "$sha" | grep -Eqx '[0-9a-f]{40}'; then
+            echo "::error::'$sha' is not a full commit SHA."
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Deploying commit $sha" >> "$GITHUB_STEP_SUMMARY"
+
+      # Each hook URL holds a secret key, so it never appears in the log.
+      # imgURL tells Render which image to pull for this deploy.
+      - name: Ask Render to deploy that commit's images
+        if: steps.settings.outputs.ready == 'true'
+        env:
+          BACKEND_HOOK: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}
+          FRONTEND_HOOK: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}
+          SHA: ${{ steps.pick.outputs.sha }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          curl -fsS --get --retry 3 "$BACKEND_HOOK" --data-urlencode "imgURL=${image}-backend:${SHA}" > /dev/null
+          echo "Backend deploy requested: ${image}-backend:${SHA}"
+          curl -fsS --get --retry 3 "$FRONTEND_HOOK" --data-urlencode "imgURL=${image}-frontend:${SHA}" > /dev/null
+          echo "Frontend deploy requested: ${image}-frontend:${SHA}"
+
+      # Waits until the live page and API both report the new commit, then
+      # checks the page, headers, HTTPS redirect, sign in and database.
+      - name: Smoke test the live site
+        if: steps.settings.outputs.ready == 'true'
+        env:
+          LIVE_URL: ${{ vars.KYF_LIVE_URL }}
+          SHA: ${{ steps.pick.outputs.sha }}
+        run: ./scripts/smoke-test.sh "$LIVE_URL" "$SHA" | tee smoke.log
+
+      - name: Summary
+        if: always() && steps.settings.outputs.ready == 'true'
+        env:
+          LIVE_URL: ${{ vars.KYF_LIVE_URL }}
+        run: |
+          {
+            echo "Live site: $LIVE_URL"
+            echo
+            echo '```'
+            cat smoke.log 2>/dev/null || echo "The smoke test did not run."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

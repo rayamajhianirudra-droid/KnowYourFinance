@@ -1,0 +1,63 @@
+# The nginx image turns this template into /etc/nginx/conf.d/default.conf
+# when the container starts, filling in each placeholder from the environment.
+# The Dockerfile sets defaults that suit Docker Compose; the cloud host
+# overrides them (see docs/deployment.md):
+#   PORT                   the port to listen on (80 by default)
+#   KYF_BACKEND_URL        where the API lives (http://backend:8080 by default)
+#   NGINX_LOCAL_RESOLVERS  the DNS server from /etc/resolv.conf, found by the image
+server {
+  listen ${PORT};
+  root /usr/share/nginx/html;
+  index index.html;
+
+  # Send text files over the wire compressed.
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+
+  # Security headers for every response. Any location below that uses
+  # add_header must include this file again, or it loses them.
+  include /etc/nginx/snippets/security-headers.conf;
+
+  # Anything under /api goes to the backend. The browser only ever talks
+  # to this one address, so there is no cross-origin trouble.
+  location /api/ {
+    # Using a variable makes nginx look the backend up when a request
+    # arrives, not at startup, so the web server still starts (and serves
+    # the page) even if the backend is not up yet.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+    set $backend ${KYF_BACKEND_URL};
+    proxy_pass $backend;
+    # The Host header must name the backend itself. In the cloud the
+    # backend sits behind the host's own router, which picks the service
+    # by this name. HTTPS backends also need the name sent during the TLS
+    # handshake.
+    proxy_set_header Host $proxy_host;
+    proxy_ssl_server_name on;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    # The page and the API share one address, so this is not a cross origin
+    # request. Browsers still add an Origin header to uploads and form
+    # posts, and the backend would refuse any address it was not told
+    # about with a 403. Removing the header here makes this work at any
+    # port or host name without configuration.
+    proxy_set_header Origin "";
+    # A sleeping cloud backend can take most of a minute to wake up.
+    proxy_connect_timeout 15s;
+    proxy_read_timeout 120s;
+    # Up to 12 statements of 10 MB each in one upload, so let nginx pass them through.
+    client_max_body_size 125m;
+  }
+
+  # Built files have a hash in their name, so they can be cached for a year.
+  location /assets/ {
+    expires 1y;
+    add_header Cache-Control "public, immutable";
+    include /etc/nginx/snippets/security-headers.conf;
+  }
+
+  # The page itself must always be fresh so new deploys show up at once.
+  location / {
+    add_header Cache-Control "no-cache";
+    include /etc/nginx/snippets/security-headers.conf;
+    try_files $uri /index.html;
+  }
+}
