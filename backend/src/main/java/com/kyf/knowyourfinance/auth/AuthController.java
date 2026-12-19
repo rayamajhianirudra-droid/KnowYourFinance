@@ -59,24 +59,38 @@ public class AuthController {
 
     @GetMapping("/session")
     public SessionView session(@AuthenticationPrincipal AccountPrincipal principal) {
-        boolean verified = accounts.findByEmail(principal.email()).map(Account::emailVerified).orElse(true);
-        return new SessionView(principal.email(), verified);
+        Account account = accounts.findByEmail(principal.email()).orElse(null);
+        String username = account == null ? null : account.username();
+        boolean verified = account == null || account.emailVerified();
+        return new SessionView(principal.email(), username, verified);
     }
 
     @PostMapping("/signup")
-    public SignupView signup(@Valid @RequestBody Credentials credentials,
-                              HttpServletRequest request, HttpServletResponse response) {
+    public SignupView signup(@Valid @RequestBody SignupRequest credentials,
+                             HttpServletRequest request, HttpServletResponse response) {
         rateLimiter.check(request.getRemoteAddr());
-        checkPasswordLength(credentials.password());
-        if (credentials.password().length() < 12) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use at least 12 characters.");
+        checkNewPassword(credentials.password());
+        String email = credentials.normalizedEmail();
+        String username = credentials.normalizedUsername();
+        if (accounts.existsByEmail(email)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with that email already exists.");
+        }
+        if (username != null) {
+            if (!username.matches("^[A-Za-z0-9._-]{3,30}$")) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Username must be 3 to 30 characters using letters, numbers, dots, underscores, or hyphens.");
+            }
+            if (accounts.existsByUsernameIgnoreCase(username)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "That username is already taken.");
+            }
         }
         try {
-            Account account = registration.register(credentials.normalizedEmail(), credentials.password());
+            String fullName = formatFullName(credentials.firstName(), credentials.middleName(), credentials.lastName());
+            Account account = registration.register(email, username, credentials.password(), fullName);
             String recoveryCode = issueRecoveryCode(account);
             emailVerification.issueFor(account);
             SessionView session = authenticate(account, request, response);
-            return new SignupView(session.email(), recoveryCode, session.emailVerified());
+            return new SignupView(session.email(), session.username(), fullName, recoveryCode, session.emailVerified());
         } catch (DataIntegrityViolationException duplicate) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Could not create this account.");
         }
@@ -112,15 +126,39 @@ public class AuthController {
     }
 
     @PostMapping("/signin")
-    public SessionView signin(@Valid @RequestBody Credentials credentials,
+    public SessionView signin(@Valid @RequestBody SigninRequest credentials,
                               HttpServletRequest request, HttpServletResponse response) {
         rateLimiter.check(request.getRemoteAddr());
         checkPasswordLength(credentials.password());
-        Account account = accounts.findByEmail(credentials.normalizedEmail()).orElse(null);
+        String lookup = credentials.resolvedIdentifier();
+        if (lookup.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter your username or email address.");
+        }
+        Account account = accounts.findByEmail(lookup.toLowerCase(Locale.ROOT))
+                .or(() -> accounts.findByUsernameIgnoreCase(lookup))
+                .orElse(null);
         boolean valid = passwords.matches(credentials.password(), account == null ? dummyHash : account.passwordHash());
         if (!valid || account == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username, email, or password.");
         }
+        return authenticate(account, request, response);
+    }
+
+    @PutMapping("/email")
+    public SessionView updateEmail(@AuthenticationPrincipal AccountPrincipal principal,
+                                   @Valid @RequestBody EmailUpdate update,
+                                   HttpServletRequest request, HttpServletResponse response) {
+        rateLimiter.check(request.getRemoteAddr());
+        String nextEmail = update.normalizedEmail();
+        Account account = accounts.findByEmail(principal.email()).orElse(null);
+        if (account == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session expired.");
+        }
+        if (!nextEmail.equals(account.email()) && accounts.existsByEmail(nextEmail)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with that email already exists.");
+        }
+        account.changeEmail(nextEmail);
+        accounts.save(account);
         return authenticate(account, request, response);
     }
 
@@ -210,9 +248,32 @@ public class AuthController {
 
     private static void checkNewPassword(String password) {
         checkPasswordLength(password);
-        if (password.length() < 12) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use at least 12 characters.");
+        boolean hasUpper = password.chars().anyMatch(Character::isUpperCase);
+        boolean hasLower = password.chars().anyMatch(Character::isLowerCase);
+        boolean hasDigit = password.chars().anyMatch(Character::isDigit);
+        boolean hasSpecial = password.chars().anyMatch(c -> !Character.isLetterOrDigit(c) && !Character.isWhitespace(c));
+        if (password.length() < 8 || !hasUpper || !hasLower || !hasDigit || !hasSpecial) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.");
         }
+    }
+
+    private static String formatFullName(String firstName, String middleName, String lastName) {
+        String first = firstName == null ? "" : firstName.trim().replaceAll("\\s+", " ");
+        String middle = middleName == null ? "" : middleName.trim();
+        String last = lastName == null ? "" : lastName.trim().replaceAll("\\s+", " ");
+        if (first.isEmpty() && last.isEmpty()) return null;
+        StringBuilder sb = new StringBuilder();
+        if (!first.isEmpty()) sb.append(first);
+        if (!middle.isEmpty()) {
+            if (!sb.isEmpty()) sb.append(' ');
+            sb.append(Character.toUpperCase(middle.charAt(0))).append('.');
+        }
+        if (!last.isEmpty()) {
+            if (!sb.isEmpty()) sb.append(' ');
+            sb.append(last);
+        }
+        return sb.toString();
     }
 
     private SessionView authenticate(Account account, HttpServletRequest request, HttpServletResponse response) {
@@ -224,7 +285,7 @@ public class AuthController {
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(principal, null, List.of()));
         SecurityContextHolder.setContext(context);
         sessions.saveContext(context, request, response);
-        return new SessionView(account.email(), account.emailVerified());
+        return new SessionView(account.email(), account.username(), account.emailVerified());
     }
 
     private static void checkPasswordLength(String password) {
@@ -233,9 +294,37 @@ public class AuthController {
         }
     }
 
-    public record Credentials(@NotBlank @Email @Size(max = 254) String email,
-                              @NotBlank @Size(max = 72) String password) {
-        public Credentials {
+    public record SignupRequest(@Size(max = 40) String firstName,
+                                @Size(max = 40) String middleName,
+                                @Size(max = 40) String lastName,
+                                @Size(max = 40) String username,
+                                @NotBlank @Email @Size(max = 254) String email,
+                                @NotBlank @Size(max = 72) String password) {
+        public SignupRequest {
+            if (email != null) email = email.strip();
+            if (username != null) username = username.strip();
+        }
+
+        String normalizedEmail() {
+            return email.toLowerCase(Locale.ROOT);
+        }
+
+        String normalizedUsername() {
+            return (username == null || username.isEmpty()) ? null : username;
+        }
+    }
+
+    public record SigninRequest(@Size(max = 254) String identifier,
+                                @Size(max = 254) String email,
+                                @NotBlank @Size(max = 72) String password) {
+        String resolvedIdentifier() {
+            if (identifier != null && !identifier.isBlank()) return identifier.strip();
+            return email == null ? "" : email.strip();
+        }
+    }
+
+    public record EmailUpdate(@NotBlank @Email @Size(max = 254) String email) {
+        public EmailUpdate {
             if (email != null) email = email.strip();
         }
 
@@ -259,11 +348,11 @@ public class AuthController {
 
     public record RecoveryView(String recoveryCode) {}
 
-    public record SignupView(String email, String recoveryCode, boolean emailVerified) {}
+    public record SignupView(String email, String username, String fullName, String recoveryCode, boolean emailVerified) {}
 
     public record TokenRequest(@NotBlank @Size(max = 512) String token) {}
 
     public record MessageResponse(String message) {}
 
-    public record SessionView(String email, boolean emailVerified) {}
+    public record SessionView(String email, String username, boolean emailVerified) {}
 }

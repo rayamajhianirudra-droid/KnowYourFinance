@@ -142,9 +142,9 @@ export default function YourData({ email, onClose, onDeleted }) {
             <input id="current-password" type="password" autoComplete="current-password" maxLength={72} required
               value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
             <label htmlFor="new-password">New password</label>
-            <input id="new-password" type="password" autoComplete="new-password" minLength={12} maxLength={72} required
+            <input id="new-password" type="password" autoComplete="new-password" minLength={8} maxLength={72} required
               value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
-            <small>Use at least 12 characters, up to 72 bytes.</small>
+            <small>Use at least 8 characters with uppercase, lowercase, a number, and a special character.</small>
             <div className="your-data__actions">
               <button type="submit" className="btn btn--primary" disabled={busy}>Change password</button>
               <button type="button" className="btn btn--secondary" disabled={busy} onClick={() => setSection(null)}>Cancel</button>

@@ -13,3 +13,11 @@ export function initials(fullName) {
 export function firstName(fullName) {
   return String(fullName || "").trim().split(/\s+/)[0] || "";
 }
+
+/** Formats First + optional Middle initial + Last, e.g. "Sujal K. Rao". */
+export function formatFullName(first, middle, last) {
+  const f = String(first || "").trim().replace(/\s+/g, " ");
+  const m = String(middle || "").trim();
+  const l = String(last || "").trim().replace(/\s+/g, " ");
+  return [f, m ? `${m[0].toUpperCase()}.` : "", l].filter(Boolean).join(" ");
+}

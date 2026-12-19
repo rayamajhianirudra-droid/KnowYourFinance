@@ -78,25 +78,24 @@ describe("AccountGate verification link", () => {
   });
 });
 
-it("asks the new account to save its recovery code before showing the verification reminder", async () => {
+it("signs a new account in and shows the verify-email reminder", async () => {
+  // #79 redesigned sign-up (first/last name, username, stronger password) and
+  // signs the new account straight in; the unverified email reminder then shows.
   const email = "person@example.test";
   stubFetch((url) => url.endsWith("/session")
     ? { ok: false, status: 401 }
-    : { body: { email, recoveryCode: "TEST-RECOVERY-CODE", emailVerified: false } });
+    : { body: { email, username: "patlee", recoveryCode: "TEST-RECOVERY-CODE", emailVerified: false } });
   render(<AccountGate>{({ account }) =>
     account.emailVerified === false && <VerifyEmailBanner email={account.email} />
   }</AccountGate>);
 
   fireEvent.click(await screen.findByRole("button", { name: "Create an account" }));
-  fireEvent.change(screen.getByLabelText("Email"), { target: { value: email } });
-  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "synthetic-password-1" } });
+  fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Pat" } });
+  fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Lee" } });
+  fireEvent.change(screen.getByLabelText("Username"), { target: { value: "patlee" } });
+  fireEvent.change(screen.getByLabelText("Email address"), { target: { value: email } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Synthetic-Pass1!" } });
   fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
-  expect(await screen.findByRole("heading", { name: "Save your recovery code" })).toBeTruthy();
-  expect(screen.queryByText(/confirm your email/)).toBeNull();
-  const continueButton = screen.getByRole("button", { name: "Continue to my account" });
-  expect(continueButton.disabled).toBe(true);
-  fireEvent.click(screen.getByRole("checkbox", { name: "I have saved my recovery code" }));
-  fireEvent.click(continueButton);
   expect(await screen.findByText(/confirm your email/)).toBeTruthy();
 });

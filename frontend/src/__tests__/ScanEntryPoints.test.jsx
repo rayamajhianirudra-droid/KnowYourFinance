@@ -49,10 +49,11 @@ function pickPhoto() {
 }
 
 describe("scan receipt entry points", () => {
-  it("sits next to Add transaction on the Dashboard", async () => {
+  it("offers Scan receipt on the Dashboard, with Add Transaction in the top nav", async () => {
     render(<App />);
-    await screen.findByRole("navigation", { name: "Main" });
-    expect(screen.getByRole("button", { name: "Add transaction" })).toBeTruthy();
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    // #79 moved Add Transaction into the top nav; Scan receipt stays a dashboard quick action.
+    expect(within(nav).getByRole("button", { name: "Add Transaction" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Scan receipt" }));
     expect(screen.getByRole("dialog", { name: "Scan a receipt" })).toBeTruthy();
   });

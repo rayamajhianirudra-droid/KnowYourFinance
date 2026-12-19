@@ -39,16 +39,34 @@ export async function getAccountSession() {
   return response.json();
 }
 
-export async function accountCredentials(creating, email, password) {
+export async function accountCredentials(creating, emailOrPayload, password) {
   const action = creating ? "signup" : "signin";
+  const body = creating
+    ? (typeof emailOrPayload === "object" ? emailOrPayload : { email: emailOrPayload, password })
+    : (typeof emailOrPayload === "object"
+        ? { identifier: emailOrPayload.identifier ?? emailOrPayload.email, password: emailOrPayload.password }
+        : { identifier: emailOrPayload, password });
   const response = await apiFetch(`${API_BASE}/auth/${action}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify(body),
   }, { notifyExpiry: false });
   if (!response.ok) {
     const problem = await response.json().catch(() => null);
     throw new Error(problem?.message || "Could not complete the request. Try again.");
+  }
+  return response.json();
+}
+
+export async function updateAccountEmail(email) {
+  const response = await apiFetch(`${API_BASE}/auth/email`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  }, { notifyExpiry: false });
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null);
+    throw new Error(problem?.message || "Could not update email. Try again.");
   }
   return response.json();
 }

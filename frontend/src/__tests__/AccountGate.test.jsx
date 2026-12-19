@@ -21,8 +21,11 @@ it("opens the protected shell after signup and hides it after signout", async ()
     <button onClick={signOut}>Sign out {account.email}</button>
   }</AccountGate>);
   fireEvent.click(await screen.findByRole("button", { name: "Create an account" }));
-  fireEvent.change(screen.getByLabelText("Email"), { target: { value: email } });
-  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Synthetic test password" } });
+  fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Test" } });
+  fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "User" } });
+  fireEvent.change(screen.getByLabelText("Username"), { target: { value: "testuser" } });
+  fireEvent.change(screen.getByLabelText("Email address"), { target: { value: email } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "StrongPass1!" } });
   fireEvent.click(screen.getByRole("button", { name: "Create account" }));
   fireEvent.click(await screen.findByRole("button", { name: /Sign out/ }));
   expect(await screen.findByRole("button", { name: "Sign in" })).toBeTruthy();
