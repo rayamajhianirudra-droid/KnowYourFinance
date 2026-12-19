@@ -5,10 +5,23 @@
 KnowYourFinance shows students and anyone else what they earn, spend and save, without ever linking a bank account. You download the statement your bank already gives you (CSV, Excel or PDF) and upload it. KYF removes account numbers before anything is saved, sorts every transaction into a category, and turns it into a clear dashboard: monthly totals, trends you can click into, a spending calendar, budgets, savings goals and recurring bills.
 
 - **Live app:** [https://kyf-frontend.onrender.com](https://kyf-frontend.onrender.com)
-- **Repository:** https://github.com/rayamajhianirudra-droid/KnowYourFinance
-- **Course:** COMP 425 Software Engineering, Southwest Minnesota State University, Fall 2026
-- **Team Ledger Four:** Anirudra (AJ) Rayamajhi, Ayush Gaire, Sujal Rao, Abdul Mughees
-- **Faculty advisor:** Dr. Mohammad Shahab Uddin
+- **Author and maintainer:** Anirudra (AJ) Rayamajhi ([GitHub](https://github.com/rayamajhianirudra-droid))
+- **Status:** actively developed personal project. It began as a COMP 425 Software Engineering team project at Southwest Minnesota State University (Fall 2026); the version submitted for the course is tagged `v1.0-class-submission`.
+
+### Why it exists
+
+Most budgeting apps ask for your bank login and keep a live connection to your accounts. KYF takes the opposite approach: privacy first. You choose exactly which statement to share, account and card numbers are removed before anything is stored, and every user's data is locked to their own account.
+
+### Original contributors
+
+KYF was started by Team Ledger Four, with Dr. Mohammad Shahab Uddin as faculty advisor. The whole team agreed that it continues as AJ's personal project, and their work remains part of it and of its history:
+
+| Contributor | Contributions |
+|---|---|
+| Anirudra (AJ) Rayamajhi | Architecture, backend, statement import and redaction, categorization, security, dashboard, deployment, CI/CD and documentation |
+| Ayush Gaire | Account sign in and email verification, budgets and spending alerts, financial planning and insights, debt payoff and emergency fund planners, spending and subscription calendars, CSV export and column detection |
+| Sujal Rao | Email and phone number redaction during import, validation of manual transactions |
+| Abdul Mughees | Team member during the COMP 425 milestones |
 
 ## Documentation
 
