@@ -1,0 +1,78 @@
+name: Load test
+
+# Run by hand from the Actions tab. Measures how many people at once the app
+# handles, using loadtest/kyf-load.js (k6). See docs/scalability.md.
+#
+#   target local  starts the whole app on the GitHub runner with docker compose
+#   target live   tests the real site at the KYF_LIVE_URL variable (creates a
+#                 few throwaway accounts and deletes them again at the end)
+#
+# The run fails if more than 1% of requests fail or the slowest 5% take longer
+# than 1 second. The numbers are written to the run summary either way.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "local (app started on the runner) or live (the real site)"
+        type: choice
+        options: [local, live]
+        default: local
+      vus:
+        description: "Virtual users at the peak (people using the app at once)"
+        default: "20"
+      duration:
+        description: "How long to hold the peak, for example 1m or 3m"
+        default: "1m"
+
+permissions:
+  contents: read
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start the whole app on this runner
+        if: inputs.target == 'local'
+        run: |
+          cp .env.example .env
+          docker compose up --build -d --wait --wait-timeout 300
+
+      - name: Pick the address to test
+        id: target
+        env:
+          TARGET: ${{ inputs.target }}
+          LIVE_URL: ${{ vars.KYF_LIVE_URL }}
+        run: |
+          if [ "$TARGET" = "live" ]; then
+            test -n "$LIVE_URL" || { echo "::error::Set the KYF_LIVE_URL variable first."; exit 1; }
+            echo "url=$LIVE_URL" >> "$GITHUB_OUTPUT"
+            # A free instance may be asleep. Wake it before the clock starts.
+            for i in $(seq 1 20); do curl -fsS --max-time 30 "$LIVE_URL/api/health/ready" && break; sleep 10; done
+          else
+            echo "url=http://localhost:3000" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run k6
+        env:
+          BASE_URL: ${{ steps.target.outputs.url }}
+          VUS: ${{ inputs.vus }}
+          DURATION: ${{ inputs.duration }}
+        run: |
+          docker run --rm -i --network host -u "$(id -u):$(id -g)" -v "$PWD:/out" \
+            -e BASE_URL -e VUS -e DURATION \
+            grafana/k6 run --summary-export /out/k6-summary.json - < loadtest/kyf-load.js
+
+      - name: Write the results to the summary
+        if: always()
+        env:
+          TARGET: ${{ inputs.target }}
+          VUS: ${{ inputs.vus }}
+        run: ./loadtest/summarize.sh k6-summary.json "$TARGET" "$VUS" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show app logs if something failed
+        if: failure() && inputs.target == 'local'
+        run: docker compose logs --tail=100

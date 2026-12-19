@@ -13,6 +13,7 @@ on:
       - "frontend/**"
       - "docker-compose.yml"
       - "scripts/smoke-test.sh"
+      - "loadtest/**"
       - ".github/workflows/docker.yml"
   pull_request:
     paths:
@@ -20,6 +21,7 @@ on:
       - "frontend/**"
       - "docker-compose.yml"
       - "scripts/smoke-test.sh"
+      - "loadtest/**"
       - ".github/workflows/docker.yml"
 
 concurrency:
@@ -190,6 +192,16 @@ jobs:
             "http://localhost:3000/api/statements/upload-batch" $args)
           test "$code" = "400"
           grep -q "at most 12 files" /tmp/too-many.json
+      # A short load test on every pull request, so a change that makes the
+      # app slow under many users at once is caught before it ships. The
+      # runner is far faster than the free cloud instance, so these numbers
+      # are a regression check, not the live capacity (docs/scalability.md).
+      - name: Load test, 20 people at once for 30 seconds
+        run: |
+          docker run --rm -i --network host -u "$(id -u):$(id -g)" -v "$PWD:/out" \
+            -e BASE_URL=http://localhost:3000 -e VUS=20 -e DURATION=30s -e ACCOUNTS=5 \
+            grafana/k6 run --quiet --summary-export /out/k6-summary.json - < loadtest/kyf-load.js
+          ./loadtest/summarize.sh k6-summary.json "pull request (GitHub runner)" 20 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Data survives stop and start
         run: |
           docker compose down

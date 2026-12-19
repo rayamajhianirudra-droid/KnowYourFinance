@@ -55,6 +55,15 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Keeps signed-in sessions in PostgreSQL instead of the server's
+             memory. A redeploy or restart then no longer signs everyone
+             out, and more than one copy of the backend can run side by side
+             because any copy can read any session. See docs/scalability.md. -->
+        <dependency>
+            <groupId>org.springframework.session</groupId>
+            <artifactId>spring-session-jdbc</artifactId>
+        </dependency>
+
         <!-- Reads Excel (.xlsx) statement uploads. -->
         <dependency>
             <groupId>org.apache.poi</groupId>

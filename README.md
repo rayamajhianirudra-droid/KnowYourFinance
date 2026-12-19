@@ -20,6 +20,7 @@ KnowYourFinance shows students and anyone else what they earn, spend and save, w
 | [AI feature](docs/ai-feature.md) | How automatic categorization works, its evaluation, limitations and ethics |
 | [Testing](docs/testing.md) | Test strategy, how to run each kind of test, results, acceptance testing and the traceability matrix |
 | [Deployment](docs/deployment.md) | The cloud setup, CI/CD pipeline, environment variables, deploying and rolling back |
+| [Scalability](docs/scalability.md) | How many people the app serves at once, its limits, the load test and capacity planning |
 | [Acceptance testing kit](docs/acceptance-testing.md) | Scripts and record sheets for testers outside the team |
 | [Manual test checklist](docs/manual-tests.md) | Hand checks for things automation does not cover |
 | [Diagrams](docs/diagrams/README.md) | Every Mermaid diagram as its own file |
