@@ -198,7 +198,7 @@ jobs:
       # are a regression check, not the live capacity (docs/scalability.md).
       - name: Load test, 20 people at once for 30 seconds
         run: |
-          docker run --rm -i --network host -v "$PWD:/out" \
+          docker run --rm -i --network host -u "$(id -u):$(id -g)" -v "$PWD:/out" \
             -e BASE_URL=http://localhost:3000 -e VUS=20 -e DURATION=30s -e ACCOUNTS=5 \
             grafana/k6 run --quiet --summary-export /out/k6-summary.json - < loadtest/kyf-load.js
           ./loadtest/summarize.sh k6-summary.json "pull request (GitHub runner)" 20 | tee -a "$GITHUB_STEP_SUMMARY"

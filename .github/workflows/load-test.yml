@@ -62,7 +62,7 @@ jobs:
           VUS: ${{ inputs.vus }}
           DURATION: ${{ inputs.duration }}
         run: |
-          docker run --rm -i --network host -v "$PWD:/out" \
+          docker run --rm -i --network host -u "$(id -u):$(id -g)" -v "$PWD:/out" \
             -e BASE_URL -e VUS -e DURATION \
             grafana/k6 run --summary-export /out/k6-summary.json - < loadtest/kyf-load.js
 

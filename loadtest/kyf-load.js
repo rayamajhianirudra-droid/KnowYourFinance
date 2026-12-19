@@ -53,13 +53,20 @@ const NOW = new Date();
 const YEAR = NOW.getUTCFullYear();
 const MONTH = NOW.getUTCMonth() + 1;
 
+// k6 keeps a cookie jar per virtual user and would mix the throwaway
+// accounts' sessions together. Every request names its session explicitly,
+// with replace: true so the jar's cookie is ignored.
+function as(session, extra = {}) {
+  return Object.assign({ cookies: session ? { JSESSIONID: { value: session, replace: true } } : {} }, extra);
+}
+
 function sessionOf(response) {
   const values = response.cookies.JSESSIONID;
   return values && values.length ? values[values.length - 1].value : null;
 }
 
 function csrfFor(session) {
-  const res = http.get(`${BASE}/api/auth/csrf`, { cookies: session ? { JSESSIONID: session } : {} });
+  const res = http.get(`${BASE}/api/auth/csrf`, as(session));
   return { token: res.json('token'), session: sessionOf(res) || session };
 }
 
@@ -85,13 +92,12 @@ export function setup() {
   const accounts = [];
   const run = Date.now();
   for (let i = 0; i < ACCOUNTS; i++) {
+    http.cookieJar().clear(BASE); // start each account with no cookies at all
     const email = `loadtest-${run}-${i}@example.test`;
     const password = `load-test-password-${run}-${i}`;
     let { token, session } = csrfFor(null);
-    const signup = http.post(`${BASE}/api/auth/signup`, JSON.stringify({ email, password }), {
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
-      cookies: { JSESSIONID: session },
-    });
+    const signup = http.post(`${BASE}/api/auth/signup`, JSON.stringify({ email, password }),
+      as(session, { headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token } }));
     if (signup.status !== 200) {
       throw new Error(`Sign up ${i} failed with ${signup.status}: ${signup.body}`);
     }
@@ -99,7 +105,7 @@ export function setup() {
     ({ token, session } = csrfFor(session));
     const upload = http.post(`${BASE}/api/statements/upload-batch`,
       { files: http.file(sampleStatement(), 'loadtest.csv', 'text/csv') },
-      { headers: { 'X-CSRF-TOKEN': token }, cookies: { JSESSIONID: session } });
+      as(session, { headers: { 'X-CSRF-TOKEN': token } }));
     check(upload, { 'sample statement imported': (r) => r.status === 200 });
     accounts.push({ email, password, session, token });
   }
@@ -108,7 +114,7 @@ export function setup() {
 
 export default function (data) {
   const account = data.accounts[(__VU - 1) % data.accounts.length];
-  const params = { cookies: { JSESSIONID: account.session }, headers: { 'X-CSRF-TOKEN': account.token } };
+  const params = as(account.session, { headers: { 'X-CSRF-TOKEN': account.token } });
 
   // Opening the dashboard.
   check(http.get(`${BASE}/api/auth/session`, params), { 'session ok': (r) => r.status === 200 });
@@ -131,7 +137,7 @@ export default function (data) {
     const day = `${YEAR}-${String(MONTH).padStart(2, '0')}-10`;
     const add = http.post(`${BASE}/api/transactions`,
       JSON.stringify({ date: day, description: 'LOAD TEST COFFEE', amount: 4.5, type: 'EXPENSE' }),
-      { cookies: params.cookies, headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': account.token } });
+      as(account.session, { headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': account.token } }));
     check(add, { 'add transaction ok': (r) => r.status === 200 });
   }
   sleep(1 + Math.random() * 2);
@@ -139,10 +145,8 @@ export default function (data) {
 
 export function teardown(data) {
   for (const account of data.accounts) {
-    const res = http.del(`${BASE}/api/auth/account`, JSON.stringify({ password: account.password }), {
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': account.token },
-      cookies: { JSESSIONID: account.session },
-    });
+    const res = http.del(`${BASE}/api/auth/account`, JSON.stringify({ password: account.password }),
+      as(account.session, { headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': account.token } }));
     check(res, { 'throwaway account deleted': (r) => r.status === 204 });
   }
 }
