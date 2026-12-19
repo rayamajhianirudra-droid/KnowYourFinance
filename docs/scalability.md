@@ -71,6 +71,8 @@ It runs in two places:
 
 The run fails if more than 1% of requests fail or p95 latency goes over 1 second. Results go into the run summary.
 
+First result, on the GitHub runner (4 CPUs, app and database on the same machine), 20 virtual users for 30 seconds: 1,282 requests, 0% failed, median 4 ms, p95 8 ms, month report p95 7 ms. The free cloud instance has a small fraction of that CPU, so the live numbers will be higher; the `live` run measures them.
+
 To find the limit (a stress test), run `live` several times with more users each time, for example 10, 20, 40, 80, and note where p95 crosses 1 second or errors appear. That number is our measured capacity.
 
 ## 5. How to run the load test yourself
