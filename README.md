@@ -2,13 +2,80 @@
 
 **Know your money. Keep your bank login.**
 
-KnowYourFinance shows students and anyone else what they earn, spend and save, without ever linking a bank account. You download the statement your bank already gives you (CSV, Excel or PDF) and upload it. KYF removes account numbers before anything is saved, sorts every transaction into a category, and turns it into a clear dashboard: monthly totals, trends you can click into, a spending calendar, budgets, savings goals and recurring bills.
+[![Backend CI](https://github.com/rayamajhianirudra-droid/KnowYourFinance/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/rayamajhianirudra-droid/KnowYourFinance/actions/workflows/backend-ci.yml)
+[![Frontend CI](https://github.com/rayamajhianirudra-droid/KnowYourFinance/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/rayamajhianirudra-droid/KnowYourFinance/actions/workflows/frontend-ci.yml)
+[![Docker images](https://github.com/rayamajhianirudra-droid/KnowYourFinance/actions/workflows/docker.yml/badge.svg)](https://github.com/rayamajhianirudra-droid/KnowYourFinance/actions/workflows/docker.yml)
+![License: All rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey)
 
-- **Live app:** [https://kyf-frontend.onrender.com](https://kyf-frontend.onrender.com)
-- **Repository:** https://github.com/rayamajhianirudra-droid/KnowYourFinance
-- **Course:** COMP 425 Software Engineering, Southwest Minnesota State University, Fall 2026
-- **Team Ledger Four:** Anirudra (AJ) Rayamajhi, Ayush Gaire, Sujal Rao, Abdul Mughees
-- **Faculty advisor:** Dr. Mohammad Shahab Uddin
+**[Open the live app](https://kyf-frontend.onrender.com)** · built and maintained by [Anirudra (AJ) Rayamajhi](https://github.com/rayamajhianirudra-droid)
+
+<!-- SCREENSHOT:dashboard -->
+
+KnowYourFinance shows you what you earn, spend and save, without ever linking a bank account. Download the statement your bank already gives you (CSV, Excel or PDF) and upload it. KYF removes account numbers before anything is saved, sorts every transaction into a category, and turns it into a clear dashboard.
+
+## Why privacy first
+
+Most budgeting apps ask for your bank username and password, or keep a live connection to your accounts through a data aggregator. KYF takes the opposite approach:
+
+- **No bank login, ever.** You choose exactly which statement to share.
+- **Numbers removed first.** Account and card numbers, email addresses and phone numbers are stripped out before anything else happens to a row.
+- **Files are never kept.** The uploaded statement is read and thrown away; only the transaction rows are saved.
+- **Your data is yours alone.** Every row belongs to one account, the database locks each table with row level security, and you can download everything or delete your account at any time.
+
+```mermaid
+flowchart LR
+    stmt[Bank statement<br/>CSV, Excel or PDF] --> browser[Your browser<br/>PDFs and receipt photos<br/>are read here]
+    browser -- HTTPS --> redact[Redaction<br/>account, card, email<br/>and phone numbers removed]
+    redact --> cat[Categorizer<br/>with a confidence score]
+    cat --> db[(Your transactions only<br/>row level security)]
+    redact -. after reading .-> gone[Original file<br/>discarded, never stored]
+```
+
+## Features
+
+| Area | What you can do |
+|---|---|
+| Import | Upload up to 12 statements at once (CSV, TSV, Excel, PDF), read a receipt photo, add cash spending by hand. Re-importing the same statement skips duplicates. |
+| Categories | Automatic categorization with a confidence score; anything unsure is flagged for review. Fix a category once and save it as your own rule. Split one purchase across several categories. |
+| Dashboard | Income, spending and net for any month or date range, category breakdowns, trends you can click into to see the exact transactions behind them, and a traffic light spending calendar. |
+| Planning | Monthly budgets with alerts, savings goals, an emergency fund planner, a debt payoff planner (snowball and avalanche) and a subscription calendar. |
+| Your data | Download all your data, make a new recovery code, delete all your data or your whole account. |
+| Accounts | Sign up with email and password, recovery codes instead of security questions, email verification, rate limited sign in, dark mode. |
+
+<!-- SCREENSHOT:gallery -->
+
+## Built with
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Vite, Recharts, pdf.js (PDFs read in the browser), Tesseract.js (receipt reading in the browser), served by nginx |
+| Backend | Java 21, Spring Boot 3.5, Spring Security (sessions, CSRF protection, BCrypt), Spring Data JPA, Spring Session |
+| Database | PostgreSQL 16 on Supabase, row level security on every table |
+| Delivery | Docker, GitHub Actions, GitHub Container Registry, Render |
+| Testing | JUnit 5, Mockito, Testcontainers, Vitest, Testing Library, Playwright, k6 |
+
+## Engineering
+
+- **Tested:** about 280 backend and 278 frontend tests on every pull request, with a 70% branch coverage gate on the core modules (currently 74 to 90%).
+- **Continuous delivery:** every merge to main builds Docker images, deploys exactly those images, and runs a smoke test against the live site until it reports the new version.
+- **Measured:** a k6 load test runs 20 simultaneous users on every pull request (median 4 ms, 0% errors on the CI runner). See [scalability](docs/scalability.md).
+- **Secure by default:** HttpOnly and Secure session cookies, CSRF tokens, a strict Content Security Policy, rate limited sign in, no secrets in the repository.
+- **Honest AI:** the categorizer is evaluated on a held-out set it was never tuned on, and it says "not sure" instead of guessing. See [AI feature](docs/ai-feature.md).
+
+## Status
+
+KYF is an actively developed personal project. It began as a COMP 425 Software Engineering team project at Southwest Minnesota State University in Fall 2026, where it received a final grade of 96%. The version submitted for the course is tagged `v1.0-class-submission`.
+
+## Original contributors
+
+KYF was started by Team Ledger Four, with Dr. Mohammad Shahab Uddin as faculty advisor. The whole team agreed that it continues as AJ's personal project, and their work remains part of it and of its history:
+
+| Contributor | Contributions |
+|---|---|
+| Anirudra (AJ) Rayamajhi | Architecture, backend, statement import and redaction, categorization, security, dashboard, deployment, CI/CD and documentation |
+| Ayush Gaire | Account sign in and email verification, budgets and spending alerts, financial planning and insights, debt payoff and emergency fund planners, spending and subscription calendars, CSV export and column detection |
+| Sujal Rao | Email and phone number redaction during import, validation of manual transactions |
+| Abdul Mughees | Team member during the COMP 425 milestones |
 
 ## Documentation
 
@@ -23,6 +90,7 @@ KnowYourFinance shows students and anyone else what they earn, spend and save, w
 | [Scalability](docs/scalability.md) | How many people the app serves at once, its limits, the load test and capacity planning |
 | [Acceptance testing kit](docs/acceptance-testing.md) | Scripts and record sheets for testers outside the team |
 | [Manual test checklist](docs/manual-tests.md) | Hand checks for things automation does not cover |
+| [Accounts and legacy data](docs/operations/accounts-and-legacy-data.md) | Session and cookie settings, and moving data from before accounts existed |
 | [Diagrams](docs/diagrams/README.md) | Every Mermaid diagram as its own file |
 | [Build log](docs/build-log/) | How the app was built, step by step, with the reasons behind each decision |
 | Earlier milestones | [Milestone 2 SRS](docs/requirements/milestone-2-srs.md), [Milestone 3 design](docs/design/milestone-3-design.md), [test reports](docs/testing/) |
@@ -30,13 +98,15 @@ KnowYourFinance shows students and anyone else what they earn, spend and save, w
 ## Project structure
 
 ```
-backend/    Spring Boot 3.5 REST API on Java 21
-frontend/   React 19 single page app built with Vite, served by nginx
+backend/    Spring Boot REST API on Java 21
+frontend/   React single page app built with Vite, served by nginx
+loadtest/   k6 load test
+scripts/    Smoke test for any running copy of the app
 docs/       All documentation (see the table above)
-.github/    CI/CD workflows: backend, frontend, Docker images and deployment
+.github/    CI/CD workflows: backend, frontend, Docker images, deploy and load test
 ```
 
-## Running it locally
+## Run it yourself
 
 Settings live in a file named `.env` in the project root. Copy `.env.example` to `.env` first. Never commit `.env`. With Docker (Option 1) the database runs in its own container and the defaults work as they are. To use the hosted Supabase database instead, fill in the three `SPRING_DATASOURCE_*` lines in `.env`.
 
@@ -69,7 +139,7 @@ cd frontend && npm install && npm run dev
 
 `./start.sh` starts both in one terminal. In Option 2 the data lives in Supabase, so it survives restarts whether or not the app is running.
 
-### Running the tests
+### Run the tests
 
 One command runs everything (needs Java 21, Maven, Node 22, and Docker for the database tests):
 
@@ -86,47 +156,9 @@ Or run each part on its own:
 
 Coverage reports are written to `backend/target/site/jacoco/index.html` and `frontend/coverage/index.html`. Details for every kind of test, including the end-to-end and cloud smoke tests, are in [docs/testing.md](docs/testing.md#3-how-to-run-the-tests).
 
-## Accounts and older local data
-
-Open the Compose web address, select **Create an account**, and use a synthetic
-email and a unique password to demo local sign-up. Reload to check that the
-session is restored, then try signing out and signing back in. The session uses
-an HttpOnly cookie, and write requests use a session-bound CSRF token. The
-database stores BCrypt password hashes. Sessions expire after 30 minutes of
-inactivity and end when the backend restarts.
-
-Compose supports localhost HTTP by default. Set `KYF_SECURE_COOKIES=true`
-and serve the app over HTTPS outside local development. Keep the backend port
-private and route traffic through nginx. For a standalone Vite and Maven setup
-on localhost, set `KYF_SECURE_COOKIES=false` for Maven and use the Vite URL.
-Credential attempts are limited per client address and across each backend
-process. Multi-replica deployments should also enforce shared limits at ingress.
-
-Hibernate adds the `kyf_accounts` table to the existing database. Legacy records
-keep their original owners. Each authenticated account uses the negative of its
-generated ID as its data owner, and registration rolls back if that owner already
-has financial records. The backend enables PostgreSQL row-level security on the account table with no
-policies for other roles. Use the account table owner as the backend database
-role, and restrict access to any roles that can bypass row-level security.
-
-To assign legacy data, back up PostgreSQL, restore it to an isolated database,
-and rehearse the assignment there. Confirm the old owner and verify the recipient
-account's identity outside KYF. After the recipient signs up, obtain its numeric
-ID from `kyf_accounts` using database-admin access. Stop the app before running
-the script on the intended database. The destination account must be empty.
-
-```sh
-psql -v legacy_owner=1 -v account_id=2 -f docs/operations/assign-legacy-owner.sql
-```
-
-The script updates transactions, budgets, and the saved profile in one database
-transaction. It refuses to move data from a registered account or to a populated
-destination. After the move, restart the app and verify the counts using the
-recipient account.
-
 ## License
 
-Copyright (c) 2026 The KnowYourFinance authors. All rights reserved.
+Copyright (c) 2026 Anirudra (AJ) Rayamajhi. All rights reserved.
 
 This is proprietary software. No permission is granted to use, copy, modify,
 distribute or deploy it without written permission. See [LICENSE](LICENSE).
