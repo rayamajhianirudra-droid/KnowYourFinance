@@ -58,6 +58,31 @@ export async function signOutAccount() {
   if (!response.ok && response.status !== 401) throw new Error("Could not sign out. Try again.");
 }
 
+/** Downloads the signed-in account's transactions as a versioned backup object. */
+export async function getBackup() {
+  const response = await apiFetch(`${API_BASE}/backup`);
+  if (!response.ok) throw new Error("Could not prepare your backup. Try again.");
+  return response.json();
+}
+
+/**
+ * Restores a backup into the signed-in account. With preview=true nothing is
+ * written - the server just reports what it would do. Returns the RestoreResult
+ * (applied, total, imported, duplicates, invalid).
+ */
+export async function restoreBackup(backup, preview) {
+  const response = await apiFetch(`${API_BASE}/backup/restore?preview=${preview ? "true" : "false"}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(backup),
+  });
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null);
+    throw new Error(problem?.message || "Could not restore that backup. Check the file and try again.");
+  }
+  return response.json();
+}
+
 /** Confirms an email address from the one-time link opened from the inbox. */
 export async function verifyEmail(token) {
   const response = await apiFetch(`${API_BASE}/auth/verify-email`, {

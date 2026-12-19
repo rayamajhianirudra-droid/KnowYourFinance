@@ -11,6 +11,7 @@ import VerifyEmailBanner from "./components/VerifyEmailBanner";
 import ThemeToggle from "./components/ThemeToggle";
 import ResetDataDialog from "./components/ResetDataDialog";
 import YourData from "./components/YourData";
+import BackupDialog from "./components/BackupDialog";
 import { useIdleSignOut } from "./utils/useIdleSignOut";
 import ReceiptScanner from "./components/ReceiptScanner";
 import { getProfile } from "./api";
@@ -43,6 +44,7 @@ function FinanceApp({ account, signOut, pending, error }) {
   const [fullName, setFullName] = useState(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [dataOpen, setDataOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
   useIdleSignOut(signOut);
   const [scanOpen, setScanOpen] = useState(false);
   const [flash, setFlash] = useState(null);
@@ -163,6 +165,7 @@ function FinanceApp({ account, signOut, pending, error }) {
         </div>
         <div className="content-container account-actions">
           {error && <p role="alert">{error}</p>}
+          <button type="button" className="btn btn--secondary" onClick={() => setBackupOpen(true)}>Backup</button>
           <button type="button" className="btn btn--secondary" onClick={() => setDataOpen(true)}>Your data</button>
           <button type="button" className="btn btn--secondary" onClick={signOut} disabled={pending}>Sign out</button>
         </div>
@@ -209,6 +212,13 @@ function FinanceApp({ account, signOut, pending, error }) {
             setDataOpen(false);
             window.dispatchEvent(new Event("kyf-session-expired"));
           }}
+        />
+      )}
+
+      {backupOpen && (
+        <BackupDialog
+          onClose={() => setBackupOpen(false)}
+          onRestored={() => setRefreshKey((key) => key + 1)}
         />
       )}
 
