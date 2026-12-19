@@ -35,7 +35,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * been emailed, so the test follows the token the way a person would follow it
  * from their inbox.
  */
-@SpringBootTest
+// These tests carry the session in a MockHttpSession object, which only works
+// with the plain in-memory session store. The shared PostgreSQL store is
+// tested on its own in SharedSessionIntegrationTest.
+@SpringBootTest(properties = "spring.autoconfigure.exclude="
+        + "org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration,"
+        + "org.springframework.boot.autoconfigure.session.SessionAutoConfiguration")
 @AutoConfigureMockMvc
 @Testcontainers(disabledWithoutDocker = true)
 class EmailVerificationIntegrationTest {

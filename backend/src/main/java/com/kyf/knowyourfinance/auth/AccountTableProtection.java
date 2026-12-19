@@ -30,12 +30,16 @@ public class AccountTableProtection implements ApplicationRunner {
             "savings_goals",
             "subscription_decisions",
             "category_rules",
-            "user_profile");
+            "user_profile",
+            "spring_session",
+            "spring_session_attributes");
 
     @Override
     public void run(ApplicationArguments args) {
         for (String table : PROTECTED_TABLES) {
-            database.execute("ALTER TABLE " + table + " ENABLE ROW LEVEL SECURITY");
+            // IF EXISTS: the session tables are missing when a test turns the
+            // shared session store off.
+            database.execute("ALTER TABLE IF EXISTS " + table + " ENABLE ROW LEVEL SECURITY");
         }
     }
 }

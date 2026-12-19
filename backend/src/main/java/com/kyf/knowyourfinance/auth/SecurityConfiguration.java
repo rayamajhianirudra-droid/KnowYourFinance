@@ -38,7 +38,7 @@ public class SecurityConfiguration {
                 .requestCache(cache -> cache.disable())
                 .csrf(config -> config.csrfTokenRepository(csrfTokens))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/api/health", "/api/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/health", "/api/health/ready", "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/signin",
                                 "/api/auth/verify-email", "/api/auth/reset-password").permitAll()
                         .anyRequest().authenticated())

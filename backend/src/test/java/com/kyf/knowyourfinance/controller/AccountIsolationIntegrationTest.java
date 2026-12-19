@@ -31,7 +31,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+// These tests carry the session in a MockHttpSession object, which only works
+// with the plain in-memory session store. The shared PostgreSQL store is
+// tested on its own in SharedSessionIntegrationTest.
+@SpringBootTest(properties = "spring.autoconfigure.exclude="
+        + "org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration,"
+        + "org.springframework.boot.autoconfigure.session.SessionAutoConfiguration")
 @AutoConfigureMockMvc
 @Testcontainers(disabledWithoutDocker = true)
 class AccountIsolationIntegrationTest {

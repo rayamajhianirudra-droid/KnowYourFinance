@@ -45,6 +45,12 @@ while :; do
 done
 pass "API health check answers through the web address (version ${api_version:-unknown})"
 
+# Readiness: the backend can reach its database (SELECT 1), not just run.
+ready="$(curl -sS "$base/api/health/ready" || true)"
+[ "$(printf '%s' "$ready" | jq -r '.status // empty' 2>/dev/null)" = "ready" ] \
+  || fail "readiness check did not report ready: ${ready:-no answer}"
+pass "readiness check: database up ($(printf '%s' "$ready" | jq -r '.databaseMillis')ms)"
+
 # 2. The page loads, deep links fall back to the app, and headers are set.
 curl -fsS "$base/" -D "$work/headers" -o "$work/page.html"
 grep -q '<div id="root">' "$work/page.html" || fail "the page is not the app"
