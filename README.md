@@ -139,7 +139,7 @@ recipient account.
 
 ## License
 
-Copyright (c) 2026 The KnowYourFinance authors. All rights reserved.
+Copyright (c) 2026 Anirudra (AJ) Rayamajhi. All rights reserved.
 
 This is proprietary software. No permission is granted to use, copy, modify,
 distribute or deploy it without written permission. See [LICENSE](LICENSE).
