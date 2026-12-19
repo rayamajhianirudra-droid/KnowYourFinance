@@ -15,9 +15,17 @@ function readVerifyToken() {
   return null;
 }
 
-export default function AccountGate({ children }) {
+// The free cloud server sleeps after a quiet spell and takes up to about a
+// minute to wake. While it does, the first session check fails or times out.
+// Instead of showing an error at once, keep asking every few seconds and tell
+// the person what is happening. Give up after two minutes.
+const WAKE_UP_RETRY_MS = 4_000;
+const WAKE_UP_LIMIT_MS = 120_000;
+
+export default function AccountGate({ children, wakeUpRetryMs = WAKE_UP_RETRY_MS, wakeUpLimitMs = WAKE_UP_LIMIT_MS }) {
   const [account, setAccount] = useState(undefined);
   const [loadError, setLoadError] = useState("");
+  const [waking, setWaking] = useState(false);
   const [retry, setRetry] = useState(0);
   const [creating, setCreating] = useState(false);
   const [forgot, setForgot] = useState(false);
@@ -33,15 +41,34 @@ export default function AccountGate({ children }) {
       setAccount(null);
     }
     window.addEventListener("kyf-session-expired", sessionExpired);
-    getAccountSession().then(
-      (session) => { if (active) setAccount(session); },
-      () => { if (active) setLoadError("Could not check your session."); },
-    );
+    const started = Date.now();
+    let timer;
+    function check() {
+      getAccountSession().then(
+        (session) => {
+          if (!active) return;
+          setWaking(false);
+          setAccount(session);
+        },
+        () => {
+          if (!active) return;
+          if (Date.now() - started < wakeUpLimitMs) {
+            setWaking(true);
+            timer = setTimeout(check, wakeUpRetryMs);
+          } else {
+            setWaking(false);
+            setLoadError("Could not reach the server. Check your connection and try again.");
+          }
+        },
+      );
+    }
+    check();
     return () => {
       active = false;
+      clearTimeout(timer);
       window.removeEventListener("kyf-session-expired", sessionExpired);
     };
-  }, [retry]);
+  }, [retry, wakeUpRetryMs, wakeUpLimitMs]);
 
   async function submit(event) {
     event.preventDefault();
@@ -134,6 +161,10 @@ export default function AccountGate({ children }) {
               <p role="alert">{loadError}</p>
               <button type="button" onClick={() => { setLoadError(""); setRetry(retry + 1); }}>Try again</button>
             </>
+          ) : waking ? (
+            <p role="status">
+              Waking up the server. The first visit after a quiet spell can take up to a minute.
+            </p>
           ) : <p role="status">Checking your session…</p>
         ) : showCode ? (
           <RecoveryCode email={showCode.email} code={showCode.code} onDone={finishRecovery}
