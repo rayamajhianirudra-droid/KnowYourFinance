@@ -9,7 +9,7 @@
 
 **[Open the live app](https://kyf-frontend.onrender.com)** · built and maintained by [Anirudra (AJ) Rayamajhi](https://github.com/rayamajhianirudra-droid)
 
-<!-- SCREENSHOT:dashboard -->
+![KYF dashboard: income, expenses, savings rate and charts, using made-up sample data](docs/images/dashboard.png)
 
 KnowYourFinance shows you what you earn, spend and save, without ever linking a bank account. Download the statement your bank already gives you (CSV, Excel or PDF) and upload it. KYF removes account numbers before anything is saved, sorts every transaction into a category, and turns it into a clear dashboard.
 
@@ -42,7 +42,11 @@ flowchart LR
 | Your data | Download all your data, make a new recovery code, delete all your data or your whole account. |
 | Accounts | Sign up with email and password, recovery codes instead of security questions, email verification, rate limited sign in, dark mode. |
 
-<!-- SCREENSHOT:gallery -->
+| Click a month to see what made it up | Spending calendar | On a phone |
+|---|---|---|
+| ![Drilldown of November showing expenses by category](docs/images/drilldown.png) | ![Traffic light spending calendar for December](docs/images/spending-calendar.png) | ![Dashboard on a phone](docs/images/mobile.png) |
+
+*All screenshots use the app's built-in sample data. Nothing in them is real.*
 
 ## Built with
 
